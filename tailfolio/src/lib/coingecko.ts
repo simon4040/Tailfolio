@@ -1,5 +1,18 @@
 import "server-only";
-import type { Feed, HistoryPoint, RadarToken, TokenDetail } from "@/lib/types";
+import {
+  POOL_WINDOWS,
+  TIMEFRAMES,
+  type Candle,
+  type Feed,
+  type HistoryPoint,
+  type PoolSummary,
+  type PoolWindow,
+  type RadarToken,
+  type Timeframe,
+  type TokenDetail,
+  type Trade,
+  type TxnWindow,
+} from "@/lib/types";
 
 const BASE = process.env.COINGECKO_API_BASE ?? "https://pro-api.coingecko.com/api/v3";
 const HEADER = process.env.COINGECKO_API_HEADER ?? "x-cg-pro-api-key";
@@ -533,4 +546,115 @@ export async function getTokenDetail(id: string): Promise<TokenDetail> {
   const coinId = trimmed.toLowerCase();
   if (COIN_ID_RE.test(coinId)) return getCoinDetail(coinId);
   throw new CoinGeckoError("Unknown token", 404);
+}
+
+/* ---------------------------------------------------------------------------
+ * Terminal: pool candles, trades and pool list
+ * ------------------------------------------------------------------------- */
+
+const asNum = (v: unknown): number | null => {
+  const n = typeof v === "string" || typeof v === "number" ? Number(v) : NaN;
+  return Number.isFinite(n) ? n : null;
+};
+
+/** OHLCV candles for a pool, priced in USD for `mint`, oldest first. Pass `before` (unix s) to page back. */
+export async function getPoolOhlcv(pool: string, mint: string, tf: Timeframe, before?: number, limit = 300): Promise<Candle[]> {
+  const { unit, aggregate } = TIMEFRAMES[tf];
+  const qs = new URLSearchParams({
+    aggregate: String(aggregate),
+    limit: String(Math.min(Math.max(limit, 1), 1000)),
+    currency: "usd",
+    token: mint,
+    include_empty_intervals: "true",
+  });
+  if (before) qs.set("before_timestamp", String(Math.floor(before)));
+  const res = await cg<OhlcvResponse>(`/onchain/networks/solana/pools/${pool}/ohlcv/${unit}?${qs}`, before ? 60 : 8);
+
+  const byTime = new Map<number, Candle>();
+  for (const row of res.data.attributes.ohlcv_list) {
+    const [t, o, h, l, c, v] = row;
+    if ([t, o, h, l, c].some((x) => x == null || !Number.isFinite(x))) continue;
+    byTime.set(t as number, { t: t as number, o: o as number, h: h as number, l: l as number, c: c as number, v: v ?? 0 });
+  }
+  return [...byTime.values()].sort((a, b) => a.t - b.t);
+}
+
+interface TradesResponse {
+  data: {
+    id: string;
+    attributes: {
+      tx_hash: string;
+      tx_from_address: string;
+      from_token_amount: string;
+      to_token_amount: string;
+      price_from_in_usd: string;
+      price_to_in_usd: string;
+      block_timestamp: string;
+      volume_in_usd: string;
+      from_token_address: string;
+      to_token_address: string;
+    };
+  }[];
+}
+
+/** Latest trades (up to ~300 from the past day) on a pool, seen from `mint`'s side, newest first. */
+export async function getPoolTrades(pool: string, mint: string, limit = 100): Promise<Trade[]> {
+  const res = await cg<TradesResponse>(`/onchain/networks/solana/pools/${pool}/trades?trade_volume_in_usd_greater_than=0`, 5);
+  const out: Trade[] = [];
+  for (const { id, attributes: a } of res.data) {
+    // Buying `mint` means it is the token received.
+    const buy = a.to_token_address === mint;
+    if (!buy && a.from_token_address !== mint) continue;
+    const price = asNum(buy ? a.price_to_in_usd : a.price_from_in_usd);
+    const amount = asNum(buy ? a.to_token_amount : a.from_token_amount);
+    const volume = asNum(a.volume_in_usd);
+    const t = Date.parse(a.block_timestamp);
+    if (price == null || amount == null || volume == null || !Number.isFinite(t)) continue;
+    out.push({ id, t, side: buy ? "buy" : "sell", priceUsd: price, amount, volumeUsd: volume, wallet: a.tx_from_address, tx: a.tx_hash });
+  }
+  return out.sort((a, b) => b.t - a.t).slice(0, limit);
+}
+
+interface TokenPoolsResponse {
+  data: {
+    attributes: {
+      address: string;
+      name: string;
+      pool_created_at?: string | null;
+      base_token_price_usd?: string | null;
+      quote_token_price_usd?: string | null;
+      reserve_in_usd?: string | null;
+      volume_usd?: Record<string, string | null>;
+      price_change_percentage?: Record<string, string | null>;
+      transactions?: Record<string, { buys?: number; sells?: number; buyers?: number; sellers?: number } | undefined>;
+    };
+    relationships?: { base_token?: { data?: { id: string } }; dex?: { data?: { id: string } } };
+  }[];
+  included?: { id: string; type: string; attributes: { name?: string } }[];
+}
+
+/** Top pools for a token (most liquid and active first), with per-window stats. */
+export async function getTokenPools(mint: string): Promise<PoolSummary[]> {
+  const res = await cg<TokenPoolsResponse>(`/onchain/networks/solana/tokens/${mint}/pools?include=dex&page=1`, 30);
+  const dexNames = new Map((res.included ?? []).filter((i) => i.type === "dex").map((d) => [d.id, d.attributes.name ?? d.id]));
+
+  return res.data.map(({ attributes: a, relationships }) => {
+    const isBase = relationships?.base_token?.data?.id?.endsWith(mint) ?? true;
+    const dexId = relationships?.dex?.data?.id;
+    const txn = (w: PoolWindow): TxnWindow | null => {
+      const x = a.transactions?.[w];
+      return x ? { buys: x.buys ?? 0, sells: x.sells ?? 0, buyers: x.buyers ?? 0, sellers: x.sellers ?? 0 } : null;
+    };
+    return {
+      address: a.address,
+      name: a.name,
+      dex: dexId ? (dexNames.get(dexId) ?? dexId) : null,
+      priceUsd: num(isBase ? a.base_token_price_usd : a.quote_token_price_usd),
+      liquidityUsd: num(a.reserve_in_usd) ?? 0,
+      volume24h: num(a.volume_usd?.h24) ?? 0,
+      createdAt: a.pool_created_at ?? null,
+      change: Object.fromEntries(POOL_WINDOWS.map((w) => [w, num(a.price_change_percentage?.[w])])) as PoolSummary["change"],
+      txns: Object.fromEntries(POOL_WINDOWS.map((w) => [w, txn(w)])) as PoolSummary["txns"],
+    };
+  });
 }

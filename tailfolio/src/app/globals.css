@@ -53,3 +53,18 @@ body {
 }
 .wallet-adapter-button:not([disabled]):hover { opacity: 0.9; background: var(--fg) !important; }
 .wallet-adapter-button-start-icon img { filter: none; }
+
+/* Hide scrollbars on horizontally scrolling chip rows */
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+
+/* New trade rows flash briefly when they arrive */
+@keyframes trade-flash {
+  from { background-color: rgba(143, 180, 255, 0.18); }
+  to { background-color: transparent; }
+}
+.trade-new { animation: trade-flash 1.6s ease-out; }
+
+@media (prefers-reduced-motion: reduce) {
+  .trade-new { animation: none; }
+}

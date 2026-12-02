@@ -56,3 +56,8 @@ const numberCompact = new Intl.NumberFormat("en-US", { notation: "compact", maxi
 export function formatCompactNumber(n: number | null | undefined): string {
   return n == null || !Number.isFinite(n) || n <= 0 ? "N/A" : numberCompact.format(n);
 }
+
+export const shortAddress = (a: string) => (a.length > 10 ? `${a.slice(0, 4)}…${a.slice(-4)}` : a);
+
+/** 24h wall-clock time in the viewer's timezone, e.g. 14:03:09. */
+export const formatClock = (ms: number) => new Date(ms).toLocaleTimeString("en-GB", { hour12: false });

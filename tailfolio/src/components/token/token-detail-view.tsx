@@ -2,16 +2,23 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, Check, ExternalLink, Share2, Star } from "lucide-react";
+import { ArrowLeft, Bell, Check, ExternalLink, Share2, Star } from "lucide-react";
+import { SetAlertDialog } from "@/components/alerts/set-alert-dialog";
+import { TokenTerminal } from "@/components/terminal/terminal";
 import { ChangePill, TokenLogo } from "@/components/tokens/token-card";
 import { TokenPriceChart } from "@/components/token/token-price-chart";
 import { formatCompactNumber, formatCompactOrDash, formatTokenPrice } from "@/lib/format";
 import type { RadarToken, TokenDetail } from "@/lib/types";
+import { useAlerts } from "@/lib/use-alerts";
 import { useWatchlist } from "@/lib/use-watchlist";
 
 export function TokenDetailView({ token }: { token: TokenDetail }) {
   const watchlist = useWatchlist();
   const [copied, setCopied] = useState(false);
+  const [livePrice, setLivePrice] = useState<number | null>(null);
+  const [alertFor, setAlertFor] = useState<RadarToken | null>(null);
+  const alerts = useAlerts();
+  const price = livePrice ?? token.priceUsd;
 
   // Shape the watchlist expects (same record Radar saves).
   const watchItem = useMemo<RadarToken | null>(
@@ -22,7 +29,7 @@ export function TokenDetailView({ token }: { token: TokenDetail }) {
             symbol: token.symbol.toUpperCase(),
             name: token.name,
             logo: token.logo,
-            priceUsd: token.priceUsd,
+            priceUsd: price,
             change24h: token.change24h,
             volume24h: token.volume24hUsd ?? 0,
             liquidityUsd: token.liquidityUsd ?? 0,
@@ -31,7 +38,7 @@ export function TokenDetailView({ token }: { token: TokenDetail }) {
             poolAddress: token.poolAddress,
           }
         : null,
-    [token],
+    [token, price],
   );
   const watched = !!token.mint && watchlist.ready && watchlist.has(token.mint);
 
@@ -53,7 +60,7 @@ export function TokenDetailView({ token }: { token: TokenDetail }) {
   const symbol = token.symbol.toUpperCase();
 
   return (
-    <div className="mx-auto max-w-3xl space-y-4">
+    <div className="mx-auto max-w-5xl space-y-4">
       <nav className="flex items-center gap-2 text-sm">
         <Link href="/radar" className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2.5 text-muted hover:bg-border hover:text-fg">
           <ArrowLeft className="size-4" /> Radar
@@ -72,7 +79,7 @@ export function TokenDetailView({ token }: { token: TokenDetail }) {
           </div>
         </div>
 
-        <p className="mt-5 text-4xl font-semibold tracking-tight tabular-nums sm:text-5xl">{formatTokenPrice(token.priceUsd)}</p>
+        <p className="mt-5 text-4xl font-semibold tracking-tight tabular-nums sm:text-5xl">{formatTokenPrice(price)}</p>
         <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-muted">
           <span className="inline-flex items-center gap-2">
             24h <ChangePill value={token.change24h} />
@@ -82,7 +89,7 @@ export function TokenDetailView({ token }: { token: TokenDetail }) {
           </span>
         </div>
 
-        {/* Mobile: watchlist on its own row, then GeckoTerminal + Share. Desktop: one row. */}
+        {/* Mobile: watchlist, then Alert + Share, then GeckoTerminal, each on its own row. Desktop: one row. */}
         <div className="mt-5 flex flex-wrap gap-2.5">
           {watchItem && (
             <button
@@ -97,35 +104,49 @@ export function TokenDetailView({ token }: { token: TokenDetail }) {
               {watched ? "Remove from watchlist" : "Add to watchlist"}
             </button>
           )}
+          {watchItem && (
+            <button
+              type="button"
+              onClick={() => setAlertFor(watchItem)}
+              aria-label="Set price alert"
+              className={`relative inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl border px-4 text-sm transition active:scale-95 sm:flex-none ${
+                alerts.activeCount(watchItem.mint) > 0 ? "border-amber-300/30 bg-amber-300/10 text-amber-300" : "border-border hover:bg-border"
+              }`}
+            >
+              <Bell className={`size-4 ${alerts.activeCount(watchItem.mint) > 0 ? "fill-current" : ""}`} />
+              Alert{alerts.activeCount(watchItem.mint) > 0 ? ` (${alerts.activeCount(watchItem.mint)})` : ""}
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => void share()}
+            className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl border border-border px-4 text-sm transition hover:bg-border active:scale-95 sm:flex-none"
+          >
+            {copied ? <Check className="size-4 text-emerald-400" /> : <Share2 className="size-4" />}
+            {copied ? "Link copied" : "Share"}
+          </button>
           {token.geckoTerminalUrl && (
             <a
               href={token.geckoTerminalUrl}
               target="_blank"
               rel="noopener noreferrer"
               aria-label="Open in GeckoTerminal"
-              className="inline-flex min-h-11 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl border border-border px-4 text-sm hover:bg-border sm:flex-none"
+              className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-border px-4 text-sm transition hover:bg-border active:scale-95 sm:w-auto"
             >
               <ExternalLink className="size-4 shrink-0" />
-              <span className="sm:hidden">GeckoTerminal</span>
-              <span className="hidden sm:inline">Open in GeckoTerminal</span>
+              Open in GeckoTerminal
             </a>
           )}
-          <button
-            type="button"
-            onClick={() => void share()}
-            className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-border px-4 text-sm hover:bg-border ${
-              token.geckoTerminalUrl ? "flex-1 sm:flex-none" : "w-full sm:w-auto"
-            }`}
-          >
-            {copied ? <Check className="size-4 text-emerald-400" /> : <Share2 className="size-4" />}
-            {copied ? "Link copied" : "Share"}
-          </button>
         </div>
       </section>
 
-      <TokenPriceChart charts={token.charts} />
+      {token.mint ? (
+        <TokenTerminal mint={token.mint} initialPool={token.poolAddress} onPrice={setLivePrice} fallback={<TokenPriceChart charts={token.charts} />} />
+      ) : (
+        <TokenPriceChart charts={token.charts} />
+      )}
 
-      <dl className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3">
+      <dl className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 lg:grid-cols-6">
         <Stat label="Market cap" value={formatCompactOrDash(token.marketCapUsd)} />
         <Stat label="Volume 24h" value={formatCompactOrDash(token.volume24hUsd)} />
         <Stat label="Liquidity" value={formatCompactOrDash(token.liquidityUsd)} />
@@ -140,6 +161,8 @@ export function TokenDetailView({ token }: { token: TokenDetail }) {
           <p className="mt-2 text-pretty text-sm leading-relaxed text-muted">{token.description}</p>
         </section>
       )}
+
+      <SetAlertDialog token={alertFor} onClose={() => setAlertFor(null)} />
 
       <p className="pt-1 text-center text-xs text-muted">Powered by CoinGecko</p>
     </div>

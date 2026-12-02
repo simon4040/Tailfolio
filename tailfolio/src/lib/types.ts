@@ -97,3 +97,66 @@ export interface TokenDetail {
   /** Price history keyed by range in days */
   charts: { 7: HistoryPoint[]; 30: HistoryPoint[] };
 }
+
+/* ---------------------------------------------------------------------------
+ * Terminal (pool charts, trades, pools)
+ * ------------------------------------------------------------------------- */
+
+/** Chart timeframes mapped to CoinGecko OHLCV (unit + aggregate). */
+export const TIMEFRAMES = {
+  "1m": { unit: "minute", aggregate: 1, seconds: 60 },
+  "5m": { unit: "minute", aggregate: 5, seconds: 300 },
+  "15m": { unit: "minute", aggregate: 15, seconds: 900 },
+  "1h": { unit: "hour", aggregate: 1, seconds: 3600 },
+  "4h": { unit: "hour", aggregate: 4, seconds: 14_400 },
+  "12h": { unit: "hour", aggregate: 12, seconds: 43_200 },
+  "1d": { unit: "day", aggregate: 1, seconds: 86_400 },
+} as const;
+export type Timeframe = keyof typeof TIMEFRAMES;
+export const TIMEFRAME_KEYS = Object.keys(TIMEFRAMES) as Timeframe[];
+
+export interface Candle {
+  /** Unix seconds (candle open) */
+  t: number;
+  o: number;
+  h: number;
+  l: number;
+  c: number;
+  /** Volume in USD */
+  v: number;
+}
+
+export interface Trade {
+  id: string;
+  /** Unix ms */
+  t: number;
+  side: "buy" | "sell";
+  priceUsd: number;
+  /** Token amount traded */
+  amount: number;
+  volumeUsd: number;
+  wallet: string;
+  tx: string;
+}
+
+export const POOL_WINDOWS = ["m5", "h1", "h6", "h24"] as const;
+export type PoolWindow = (typeof POOL_WINDOWS)[number];
+
+export interface TxnWindow {
+  buys: number;
+  sells: number;
+  buyers: number;
+  sellers: number;
+}
+
+export interface PoolSummary {
+  address: string;
+  name: string;
+  dex: string | null;
+  priceUsd: number | null;
+  liquidityUsd: number;
+  volume24h: number;
+  createdAt: string | null;
+  change: Record<PoolWindow, number | null>;
+  txns: Record<PoolWindow, TxnWindow | null>;
+}
