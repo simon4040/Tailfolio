@@ -76,9 +76,9 @@ export function TokenCard({ token, onAction, watched = false, variant = "radar",
       <header className="relative flex items-center gap-3">
         <TokenLogo src={token.logo} symbol={token.symbol} />
         <div className="min-w-0 flex-1">
-          <a href={href} target="_blank" rel="noreferrer" className="flex items-center gap-1 font-medium leading-tight hover:underline">
+          <a href={href} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 font-medium leading-tight hover:underline">
             <span className="truncate">{token.symbol}</span>
-            <ExternalLink className="size-3 shrink-0 text-muted opacity-0 transition-opacity group-hover:opacity-100" />
+            <ExternalLink className="size-3 shrink-0 text-muted opacity-0 transition-opacity group-hover:opacity-100 [@media(hover:none)]:opacity-100" />
           </a>
           <p className="truncate text-xs text-muted">{token.name}</p>
         </div>

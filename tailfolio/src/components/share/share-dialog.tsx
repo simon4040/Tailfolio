@@ -99,7 +99,7 @@ export function ShareDialog({ open, onClose, data }: { open: boolean; onClose: (
               <a
                 href={`https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}`}
                 target="_blank"
-                rel="noreferrer"
+                rel="noopener noreferrer"
                 onClick={() => void copy()}
                 className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-border text-sm hover:bg-border"
               >
