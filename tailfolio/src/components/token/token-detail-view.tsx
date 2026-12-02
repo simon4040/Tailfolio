@@ -55,10 +55,10 @@ export function TokenDetailView({ token }: { token: TokenDetail }) {
   return (
     <div className="mx-auto max-w-3xl space-y-4">
       <nav className="flex items-center gap-2 text-sm">
-        <Link href="/radar" className="inline-flex h-9 items-center gap-1.5 rounded-lg px-2 text-muted hover:bg-border hover:text-fg">
+        <Link href="/radar" className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2.5 text-muted hover:bg-border hover:text-fg">
           <ArrowLeft className="size-4" /> Radar
         </Link>
-        <Link href="/watchlist" className="inline-flex h-9 items-center rounded-lg px-2 text-muted hover:bg-border hover:text-fg">
+        <Link href="/watchlist" className="inline-flex min-h-11 items-center rounded-lg px-2.5 text-muted hover:bg-border hover:text-fg">
           Watchlist
         </Link>
       </nav>
@@ -73,22 +73,23 @@ export function TokenDetailView({ token }: { token: TokenDetail }) {
         </div>
 
         <p className="mt-5 text-4xl font-semibold tracking-tight tabular-nums sm:text-5xl">{formatTokenPrice(token.priceUsd)}</p>
-        <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-muted">
-          <span className="inline-flex items-center gap-1.5">
+        <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-muted">
+          <span className="inline-flex items-center gap-2">
             24h <ChangePill value={token.change24h} />
           </span>
-          <span className="inline-flex items-center gap-1.5">
+          <span className="inline-flex items-center gap-2">
             7d <ChangePill value={token.change7d} />
           </span>
         </div>
 
-        <div className="mt-5 flex flex-wrap gap-2">
+        {/* Mobile: watchlist on its own row, then GeckoTerminal + Share. Desktop: one row. */}
+        <div className="mt-5 flex flex-wrap gap-2.5">
           {watchItem && (
             <button
               type="button"
               onClick={() => watchlist.toggle(watchItem)}
               aria-pressed={watched}
-              className={`inline-flex h-11 items-center gap-2 rounded-xl px-4 text-sm font-medium transition-colors ${
+              className={`inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl px-4 text-sm font-medium transition-colors sm:w-auto ${
                 watched ? "border border-amber-300/30 bg-amber-300/10 text-amber-300" : "bg-fg text-bg hover:opacity-90"
               }`}
             >
@@ -101,15 +102,20 @@ export function TokenDetailView({ token }: { token: TokenDetail }) {
               href={token.geckoTerminalUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex h-11 items-center gap-2 rounded-xl border border-border px-4 text-sm hover:bg-border"
+              aria-label="Open in GeckoTerminal"
+              className="inline-flex min-h-11 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl border border-border px-4 text-sm hover:bg-border sm:flex-none"
             >
-              <ExternalLink className="size-4" /> Open in GeckoTerminal
+              <ExternalLink className="size-4 shrink-0" />
+              <span className="sm:hidden">GeckoTerminal</span>
+              <span className="hidden sm:inline">Open in GeckoTerminal</span>
             </a>
           )}
           <button
             type="button"
             onClick={() => void share()}
-            className="inline-flex h-11 items-center gap-2 rounded-xl border border-border px-4 text-sm hover:bg-border"
+            className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-border px-4 text-sm hover:bg-border ${
+              token.geckoTerminalUrl ? "flex-1 sm:flex-none" : "w-full sm:w-auto"
+            }`}
           >
             {copied ? <Check className="size-4 text-emerald-400" /> : <Share2 className="size-4" />}
             {copied ? "Link copied" : "Share"}
@@ -119,11 +125,11 @@ export function TokenDetailView({ token }: { token: TokenDetail }) {
 
       <TokenPriceChart charts={token.charts} />
 
-      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+      <dl className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3">
         <Stat label="Market cap" value={formatCompactOrDash(token.marketCapUsd)} />
         <Stat label="Volume 24h" value={formatCompactOrDash(token.volume24hUsd)} />
         <Stat label="Liquidity" value={formatCompactOrDash(token.liquidityUsd)} />
-        <Stat label="Fully diluted value" value={formatCompactOrDash(token.fdvUsd)} />
+        <Stat label="Fully diluted" value={formatCompactOrDash(token.fdvUsd)} />
         <Stat label="Circulating supply" value={formatCompactNumber(token.circulatingSupply)} />
         <Stat label="Total supply" value={formatCompactNumber(token.totalSupply)} />
       </dl>
@@ -141,10 +147,11 @@ export function TokenDetailView({ token }: { token: TokenDetail }) {
 }
 
 function Stat({ label, value }: { label: string; value: string }) {
+  const empty = value === "N/A";
   return (
-    <div className="rounded-2xl border border-border bg-surface/70 p-3.5">
-      <dt className="text-xs text-muted">{label}</dt>
-      <dd className="mt-1 text-base font-semibold tabular-nums">{value}</dd>
+    <div className="min-w-0 rounded-2xl border border-border bg-surface/70 px-3.5 py-3 sm:px-4">
+      <dt className="truncate text-[11px] uppercase tracking-wider text-muted">{label}</dt>
+      <dd className={`mt-1 truncate text-lg font-semibold tabular-nums ${empty ? "text-muted" : ""}`}>{value}</dd>
     </div>
   );
 }

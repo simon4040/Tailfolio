@@ -81,7 +81,7 @@ export function TokenCard({ token, onAction, watched = false, variant = "radar",
             <span className="truncate">{token.symbol}</span>
             <ExternalLink className="size-3 shrink-0 text-muted opacity-0 transition-opacity group-hover:opacity-100 [@media(hover:none)]:opacity-100" />
           </a>
-          <Link href={`/token/${token.mint}`} className="block truncate text-xs text-muted hover:text-fg hover:underline" title={`View ${token.symbol} details`}>
+          <Link href={`/token/${token.mint}`} className="-my-1 block truncate py-1 text-xs text-muted hover:text-fg hover:underline" title={`View ${token.symbol} details`}>
             {token.name}
           </Link>
         </div>

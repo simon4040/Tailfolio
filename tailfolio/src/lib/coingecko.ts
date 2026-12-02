@@ -528,7 +528,9 @@ async function getCoinDetail(id: string): Promise<TokenDetail> {
 
 /** Token detail by CoinGecko coin id (e.g. "bonk") or Solana mint address. Throws a 404 CoinGeckoError when unknown. */
 export async function getTokenDetail(id: string): Promise<TokenDetail> {
-  if (MINT_RE.test(id)) return getOnchainDetail(id);
-  if (COIN_ID_RE.test(id)) return getCoinDetail(id);
+  const trimmed = id.trim();
+  if (MINT_RE.test(trimmed)) return getOnchainDetail(trimmed);
+  const coinId = trimmed.toLowerCase();
+  if (COIN_ID_RE.test(coinId)) return getCoinDetail(coinId);
   throw new CoinGeckoError("Unknown token", 404);
 }
