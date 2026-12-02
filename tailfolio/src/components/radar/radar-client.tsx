@@ -5,6 +5,7 @@ import { ArrowDown, ArrowUp, ChevronDown, Search, SearchX, X } from "lucide-reac
 import { ageInHours, formatCompactUsd, formatPct } from "@/lib/format";
 import type { RadarToken } from "@/lib/types";
 import { useWatchlist } from "@/lib/use-watchlist";
+import { RefreshBar } from "@/components/radar/refresh-bar";
 import { TOKEN_GRID, TokenCard } from "@/components/tokens/token-card";
 
 /* ---------- filter presets ---------- */
@@ -66,7 +67,7 @@ interface Filters {
 }
 const DEFAULTS: Filters = { q: "", longTail: true, mcap: 0, volume: 0, liquidity: 0, age: 0, change: 0 };
 
-export function RadarClient({ tokens }: { tokens: RadarToken[] }) {
+export function RadarClient({ tokens, updatedAt }: { tokens: RadarToken[]; updatedAt: number }) {
   const [f, setF] = useState<Filters>(DEFAULTS);
   const [sort, setSort] = useState<SortKey>("rank");
   const [desc, setDesc] = useState(true);
@@ -108,6 +109,8 @@ export function RadarClient({ tokens }: { tokens: RadarToken[] }) {
 
   return (
     <div className="space-y-5">
+      <RefreshBar updatedAt={updatedAt} />
+
       {/* Stats strip */}
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <StatTile label="Tokens in view" value={String(list.length)} />
@@ -131,7 +134,7 @@ export function RadarClient({ tokens }: { tokens: RadarToken[] }) {
           <button
             onClick={() => set("longTail", !f.longTail)}
             aria-pressed={f.longTail}
-            className={`h-10 shrink-0 rounded-xl border px-3 text-sm transition-colors ${f.longTail ? "border-accent/40 bg-accent/10 text-accent" : "border-border text-muted hover:text-fg"}`}
+            className={`h-10 shrink-0 rounded-xl border px-3 text-sm transition active:scale-95 ${f.longTail ? "border-accent/40 bg-accent/10 text-accent" : "border-border text-muted hover:text-fg"}`}
           >
             Long tail
           </button>
@@ -190,7 +193,7 @@ export function RadarClient({ tokens }: { tokens: RadarToken[] }) {
 function StatTile({ label, value, sub, tone }: { label: string; value: string; sub?: string; tone?: "up" | "down" }) {
   return (
     <div className="rounded-2xl border border-border bg-surface/70 px-4 py-3 backdrop-blur">
-      <p className="text-[11px] text-muted">{label}</p>
+      <p className="text-[11px] uppercase tracking-wider text-muted">{label}</p>
       <p className={`mt-1 flex items-baseline gap-1.5 text-xl font-semibold tabular-nums ${tone === "up" ? "text-emerald-400" : tone === "down" ? "text-rose-400" : ""}`}>
         {value}
         {sub && <span className="text-xs font-medium">{sub}</span>}

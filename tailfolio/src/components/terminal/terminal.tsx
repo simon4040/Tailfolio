@@ -8,13 +8,25 @@ import { PoolsList } from "@/components/terminal/pools-list";
 import { TradesTable } from "@/components/terminal/trades-table";
 import { formatClock, formatCompactOrDash } from "@/lib/format";
 import { TIMEFRAME_KEYS, type Candle, type PoolSummary, type Trade } from "@/lib/types";
-import { useApi } from "@/lib/use-api";
+import { prefetchApi, useApi } from "@/lib/use-api";
 import { setTerminalPrefs, useTerminalPrefs } from "@/lib/use-terminal-prefs";
 
 const btn =
   "inline-flex h-10 min-w-10 shrink-0 items-center justify-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition active:scale-95 sm:h-9";
 const idle = "border-border text-muted hover:bg-border hover:text-fg";
 const on = "border-transparent bg-fg text-bg";
+
+/** Placeholder candles shown while the first chart load is in flight. */
+function ChartSkeleton() {
+  const bars = [38, 52, 44, 60, 48, 66, 58, 72, 54, 62, 78, 68, 84, 70, 76, 90, 80, 64, 70, 86, 74, 92, 82, 96];
+  return (
+    <div className="absolute inset-0 flex items-end gap-1.5 px-4 pb-8 pt-10" aria-busy aria-label="Loading chart">
+      {bars.map((h, i) => (
+        <div key={i} className="flex-1 animate-pulse rounded-sm bg-border/60" style={{ height: `${h}%`, animationDelay: `${(i % 8) * 90}ms` }} />
+      ))}
+    </div>
+  );
+}
 
 function mergeCandles(a: Candle[], b: Candle[]): Candle[] {
   const byTime = new Map<number, Candle>();
@@ -44,6 +56,7 @@ export function TokenTerminal({ mint, initialPool, fallback, onPrice }: Props) {
   const saved = prefs.pools[mint];
   const pool = (saved && (!pools || pools.some((p) => p.address === saved)) ? saved : null) ?? initialPool ?? pools?.[0]?.address ?? null;
   const summary = pools?.find((p) => p.address === pool);
+  const warm = (p: string, tf: string) => prefetchApi(`/api/terminal/ohlcv?pool=${p}&mint=${mint}&tf=${tf}`);
   const selectPool = (address: string) => setTerminalPrefs({ pools: { ...prefs.pools, [mint]: address } });
 
   // Candles: latest page polled, older pages loaded on scroll
@@ -170,6 +183,8 @@ export function TokenTerminal({ mint, initialPool, fallback, onPrice }: Props) {
                 role="tab"
                 aria-selected={prefs.tf === tf}
                 onClick={() => setTerminalPrefs({ tf })}
+                onPointerEnter={() => pool && warm(pool, tf)}
+                onPointerDown={() => pool && warm(pool, tf)}
                 className={`${btn} ${prefs.tf === tf ? on : idle}`}
               >
                 {tf}
@@ -194,7 +209,7 @@ export function TokenTerminal({ mint, initialPool, fallback, onPrice }: Props) {
                 </button>
               </div>
             ) : candlesApi.fetching || !candlesUrl ? (
-              <div className="absolute inset-3 animate-pulse rounded-xl bg-border/40" aria-busy aria-label="Loading chart" />
+              <ChartSkeleton />
             ) : (
               <p>No trading data for this timeframe yet. Try a larger one.</p>
             )}
@@ -283,7 +298,7 @@ export function TokenTerminal({ mint, initialPool, fallback, onPrice }: Props) {
               onRetry={() => void tradesApi.refresh()}
             />
           ) : (
-            <PoolsList pools={pools} selected={pool} onSelect={selectPool} />
+            <PoolsList pools={pools} selected={pool} onSelect={selectPool} onWarm={(address) => warm(address, prefs.tf)} />
           )}
         </div>
       </div>

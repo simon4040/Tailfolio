@@ -31,7 +31,7 @@ export default async function RadarPage({ searchParams }: { searchParams: Promis
 async function RadarFeed({ feed }: { feed: Feed }) {
   try {
     const tokens = await getRadarTokens(feed);
-    return <RadarClient key={feed} tokens={tokens} />;
+    return <RadarClient key={feed} tokens={tokens} updatedAt={Date.now()} />;
   } catch (e) {
     const message = e instanceof CoinGeckoError && e.status === 429 ? "CoinGecko is rate-limiting us. Give it a few seconds." : "We couldn’t reach CoinGecko. Check your API key and try again.";
     return <RadarError message={message} />;

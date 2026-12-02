@@ -2,14 +2,18 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, Bell, Check, ExternalLink, Share2, Star } from "lucide-react";
+import { AnimatePresence, motion } from "framer-motion";
+import { ArrowRight, Bell, Check, ExternalLink, Share2, Star } from "lucide-react";
 import { SetAlertDialog } from "@/components/alerts/set-alert-dialog";
 import { TokenTerminal } from "@/components/terminal/terminal";
+import { BackLink } from "@/components/token/back-link";
 import { ChangePill, TokenLogo } from "@/components/tokens/token-card";
 import { TokenPriceChart } from "@/components/token/token-price-chart";
 import { formatCompactNumber, formatCompactOrDash, formatTokenPrice } from "@/lib/format";
-import type { RadarToken, TokenDetail } from "@/lib/types";
+import { toast } from "@/lib/toast";
+import type { Candle, RadarToken, TokenDetail } from "@/lib/types";
 import { useAlerts } from "@/lib/use-alerts";
+import { useApi } from "@/lib/use-api";
 import { useWatchlist } from "@/lib/use-watchlist";
 
 export function TokenDetailView({ token }: { token: TokenDetail }) {
@@ -19,6 +23,18 @@ export function TokenDetailView({ token }: { token: TokenDetail }) {
   const [alertFor, setAlertFor] = useState<RadarToken | null>(null);
   const alerts = useAlerts();
   const price = livePrice ?? token.priceUsd;
+
+  // The page loads without price history; derive the 7d change from daily candles in the background.
+  const dailyUrl = token.change7d == null && token.mint && token.poolAddress ? `/api/terminal/ohlcv?pool=${token.poolAddress}&mint=${token.mint}&tf=1d` : null;
+  const daily = useApi<{ candles: Candle[] }>(dailyUrl);
+  const change7d = useMemo(() => {
+    if (token.change7d != null) return token.change7d;
+    const c = daily.data?.candles;
+    const last = c?.[c.length - 1];
+    const base = c?.[c.length - 8];
+    return last && base && base.c > 0 ? (last.c / base.c - 1) * 100 : null;
+  }, [token.change7d, daily.data]);
+  const change7dPending = token.change7d == null && !!dailyUrl && !daily.data && !daily.error;
 
   // Shape the watchlist expects (same record Radar saves).
   const watchItem = useMemo<RadarToken | null>(
@@ -41,6 +57,7 @@ export function TokenDetailView({ token }: { token: TokenDetail }) {
     [token, price],
   );
   const watched = !!token.mint && watchlist.ready && watchlist.has(token.mint);
+  const alertCount = watchItem ? alerts.activeCount(watchItem.mint) : 0;
 
   async function share() {
     const url = window.location.href;
@@ -51,6 +68,7 @@ export function TokenDetailView({ token }: { token: TokenDetail }) {
       }
       await navigator.clipboard.writeText(url);
       setCopied(true);
+      toast("Link copied to clipboard");
       setTimeout(() => setCopied(false), 1800);
     } catch {
       /* share sheet dismissed or clipboard unavailable */
@@ -61,13 +79,16 @@ export function TokenDetailView({ token }: { token: TokenDetail }) {
 
   return (
     <div className="mx-auto max-w-5xl space-y-4">
-      <nav className="flex items-center gap-2 text-sm">
-        <Link href="/radar" className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2.5 text-muted hover:bg-border hover:text-fg">
-          <ArrowLeft className="size-4" /> Radar
-        </Link>
-        <Link href="/watchlist" className="inline-flex min-h-11 items-center rounded-lg px-2.5 text-muted hover:bg-border hover:text-fg">
-          Watchlist
-        </Link>
+      <nav className="flex items-center justify-between gap-2 text-sm">
+        <BackLink />
+        <div className="flex items-center gap-1">
+          <Link href="/radar" className="inline-flex min-h-11 items-center rounded-lg px-3 text-muted transition hover:bg-border hover:text-fg">
+            Radar
+          </Link>
+          <Link href="/watchlist" className="inline-flex min-h-11 items-center rounded-lg px-3 text-muted transition hover:bg-border hover:text-fg">
+            Watchlist
+          </Link>
+        </div>
       </nav>
 
       <section className="rounded-3xl border border-border bg-surface/80 p-4 backdrop-blur sm:p-5">
@@ -85,36 +106,41 @@ export function TokenDetailView({ token }: { token: TokenDetail }) {
             24h <ChangePill value={token.change24h} />
           </span>
           <span className="inline-flex items-center gap-2">
-            7d <ChangePill value={token.change7d} />
+            7d {change7dPending ? <span className="h-6 w-16 animate-pulse rounded-full bg-border" aria-label="Loading 7d change" /> : <ChangePill value={change7d} />}
           </span>
         </div>
 
-        {/* Mobile: watchlist, then Alert + Share, then GeckoTerminal, each on its own row. Desktop: one row. */}
+        {/* Watch is the primary action; Alert, Share and GeckoTerminal sit below it. */}
         <div className="mt-5 flex flex-wrap gap-2.5">
           {watchItem && (
-            <button
+            <motion.button
               type="button"
               onClick={() => watchlist.toggle(watchItem)}
               aria-pressed={watched}
-              className={`inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl px-4 text-sm font-medium transition-colors sm:w-auto ${
-                watched ? "border border-amber-300/30 bg-amber-300/10 text-amber-300" : "bg-fg text-bg hover:opacity-90"
+              whileTap={{ scale: 0.97 }}
+              className={`inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl px-5 text-base font-semibold transition-colors sm:w-auto sm:min-w-56 ${
+                watched
+                  ? "border border-amber-300/40 bg-amber-300/10 text-amber-300"
+                  : "bg-gradient-to-r from-[#a45cff] via-[#5f8bff] to-[#14f195] text-black shadow-[0_6px_24px_rgba(95,139,255,0.35)] hover:brightness-110"
               }`}
             >
-              <Star className={`size-4 ${watched ? "fill-current" : ""}`} />
-              {watched ? "Remove from watchlist" : "Add to watchlist"}
-            </button>
+              <motion.span key={String(watched)} initial={{ scale: 0.4, rotate: -30 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: "spring", stiffness: 500, damping: 18 }} className="flex">
+                <Star className={`size-5 ${watched ? "fill-current" : ""}`} />
+              </motion.span>
+              {watched ? "Watching" : "Add to watchlist"}
+            </motion.button>
           )}
           {watchItem && (
             <button
               type="button"
               onClick={() => setAlertFor(watchItem)}
               aria-label="Set price alert"
-              className={`relative inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl border px-4 text-sm transition active:scale-95 sm:flex-none ${
-                alerts.activeCount(watchItem.mint) > 0 ? "border-amber-300/30 bg-amber-300/10 text-amber-300" : "border-border hover:bg-border"
+              className={`inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl border px-4 text-sm transition active:scale-95 sm:flex-none ${
+                alertCount > 0 ? "border-amber-300/30 bg-amber-300/10 text-amber-300" : "border-border hover:bg-border"
               }`}
             >
-              <Bell className={`size-4 ${alerts.activeCount(watchItem.mint) > 0 ? "fill-current" : ""}`} />
-              Alert{alerts.activeCount(watchItem.mint) > 0 ? ` (${alerts.activeCount(watchItem.mint)})` : ""}
+              <Bell className={`size-4 ${alertCount > 0 ? "fill-current" : ""}`} />
+              Alert{alertCount > 0 ? ` (${alertCount})` : ""}
             </button>
           )}
           <button
@@ -138,6 +164,16 @@ export function TokenDetailView({ token }: { token: TokenDetail }) {
             </a>
           )}
         </div>
+
+        <AnimatePresence initial={false}>
+          {watched && (
+            <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} className="overflow-hidden">
+              <Link href="/watchlist" className="mt-3 inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-amber-300 hover:underline">
+                Saved. View in Watchlist <ArrowRight className="size-4" />
+              </Link>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </section>
 
       {token.mint ? (

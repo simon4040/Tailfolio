@@ -1,11 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import { ArrowDownRight, ArrowUpRight, Bell, ExternalLink, Star, X } from "lucide-react";
 import { formatAge, formatCompactOrDash, formatTokenPrice } from "@/lib/format";
+import { prefetchTokenTerminal } from "@/lib/terminal-prefetch";
 import type { RadarToken } from "@/lib/types";
 
 export const TOKEN_GRID = "grid gap-3 sm:grid-cols-2 lg:grid-cols-3";
@@ -48,9 +49,16 @@ interface TokenCardProps {
   onAlert?: (token: RadarToken) => void;
   /** Active alerts on this token (highlights the bell) */
   alertCount?: number;
+  /** Softly highlights the card (e.g. a token that was just added) */
+  highlight?: boolean;
 }
 
-export function TokenCard({ token, onAction, watched = false, variant = "radar", index = 0, onAlert, alertCount = 0 }: TokenCardProps) {
+export function TokenCard({ token, onAction, watched = false, variant = "radar", index = 0, onAlert, alertCount = 0, highlight = false }: TokenCardProps) {
+  const ref = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (highlight) ref.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }, [highlight]);
+  const warm = () => prefetchTokenTerminal(token);
   const change = token.change24h;
   const up = (change ?? 0) >= 0;
   const heat = token.liquidityUsd > 0 ? token.volume24h / token.liquidityUsd : null;
@@ -60,11 +68,14 @@ export function TokenCard({ token, onAction, watched = false, variant = "radar",
 
   return (
     <motion.article
+      ref={ref}
       initial={{ opacity: 0, y: 14 }}
       animate={{ opacity: 1, y: 0 }}
       whileHover={{ y: -3 }}
       transition={{ duration: 0.35, delay: Math.min(index, 12) * 0.035, ease: [0.22, 1, 0.36, 1] }}
-      className="group relative overflow-hidden rounded-3xl border border-border bg-surface/80 p-4 backdrop-blur transition-colors hover:border-fg/20"
+      className={`group relative overflow-hidden rounded-3xl border bg-surface/80 p-4 backdrop-blur transition-[colors,box-shadow] duration-500 hover:border-fg/20 ${
+        highlight ? "border-amber-300/50 shadow-[0_0_0_4px_rgba(252,211,77,0.12)]" : "border-border"
+      }`}
     >
       {/* Sentiment glow */}
       <div
@@ -81,7 +92,12 @@ export function TokenCard({ token, onAction, watched = false, variant = "radar",
             <span className="truncate">{token.symbol}</span>
             <ExternalLink className="size-3 shrink-0 text-muted opacity-0 transition-opacity group-hover:opacity-100 [@media(hover:none)]:opacity-100" />
           </a>
-          <Link href={`/token/${token.mint}`} className="-my-1 block truncate py-1 text-xs text-muted hover:text-fg hover:underline" title={`View ${token.symbol} details`}>
+          <Link
+            href={`/token/${token.mint}`}
+            onPointerEnter={warm}
+            onTouchStart={warm}
+            onFocus={warm}
+            className="-my-1 block truncate py-1 text-xs text-muted hover:text-fg hover:underline" title={`View ${token.symbol} details`}>
             {token.name}
           </Link>
         </div>
@@ -105,7 +121,7 @@ export function TokenCard({ token, onAction, watched = false, variant = "radar",
         <ChangePill value={change} />
       </div>
 
-      <dl className="relative mt-4 grid grid-cols-2 gap-x-4 gap-y-2.5 text-xs">
+      <dl className="relative mt-4 grid grid-cols-2 gap-x-4 gap-y-3">
         <Stat label="Volume 24h" value={formatCompactOrDash(token.volume24h)} />
         <Stat label="Liquidity" value={formatCompactOrDash(token.liquidityUsd)} />
         <Stat label="Market cap" value={formatCompactOrDash(token.marketCapUsd)} />
@@ -136,8 +152,8 @@ export function TokenCard({ token, onAction, watched = false, variant = "radar",
 function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <dt className="text-muted">{label}</dt>
-      <dd className="mt-0.5 font-medium tabular-nums">{value}</dd>
+      <dt className="text-[11px] uppercase tracking-wider text-muted">{label}</dt>
+      <dd className="mt-0.5 text-sm font-medium tabular-nums">{value}</dd>
     </div>
   );
 }

@@ -4,6 +4,8 @@ import { Providers } from "@/components/providers";
 import { BottomTabs, TopNav } from "@/components/nav";
 import { AssistantFab } from "@/components/assistant/assistant-fab";
 import { AlertsWatcher } from "@/components/alerts/alerts-watcher";
+import { NavTracker } from "@/components/nav-tracker";
+import { ToastHost } from "@/components/toast-host";
 import "@solana/wallet-adapter-react-ui/styles.css";
 import "./globals.css";
 
@@ -44,6 +46,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <BottomTabs />
           <AssistantFab />
           <AlertsWatcher />
+          <ToastHost />
+          <NavTracker />
         </Providers>
       </body>
     </html>

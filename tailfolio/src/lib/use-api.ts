@@ -29,6 +29,19 @@ async function request(url: string): Promise<unknown> {
   return p;
 }
 
+/** Fire-and-forget request that only fills the cache (used to warm data before navigation). */
+export function prefetchApi(url: string) {
+  const hit = cache.get(url);
+  if (hit && Date.now() - hit.at < 15_000) return;
+  void request(url)
+    .then((data) => {
+      cache.delete(url);
+      cache.set(url, { data, at: Date.now() });
+      if (cache.size > MAX_ENTRIES) cache.delete(cache.keys().next().value as string);
+    })
+    .catch(() => {});
+}
+
 export function useApi<T>(url: string | null, { refreshMs = 0 }: { refreshMs?: number } = {}) {
   const [, bump] = useReducer((n: number) => n + 1, 0);
   const [error, setError] = useState<string | null>(null);

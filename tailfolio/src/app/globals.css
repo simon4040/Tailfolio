@@ -55,6 +55,13 @@ body {
 .wallet-adapter-button:not([disabled]):hover { opacity: 0.9; background: var(--fg) !important; }
 .wallet-adapter-button-start-icon img { filter: none; }
 
+/* Larger wallet button for the landing hero */
+.hero-wallet .wallet-adapter-button {
+  height: 48px !important;
+  padding: 0 24px !important;
+  font-size: 15px !important;
+}
+
 /* Hide scrollbars on horizontally scrolling chip rows */
 .no-scrollbar { scrollbar-width: none; }
 .no-scrollbar::-webkit-scrollbar { display: none; }

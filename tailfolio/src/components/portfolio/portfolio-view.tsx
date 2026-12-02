@@ -1,13 +1,14 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, type FormEvent, type ReactNode } from "react";
 import Image from "next/image";
 import { useWallet } from "@solana/wallet-adapter-react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Cell, Pie, PieChart, ResponsiveContainer } from "recharts";
-import { ArrowDownRight, ArrowUpRight, RefreshCw, Search, Share2, Sparkles, Star } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, ArrowRight, Eye, Radar, RefreshCw, Search, Share2, ShieldCheck, Sparkles, Star, Zap } from "lucide-react";
 import { WalletButton } from "@/components/wallet-button";
-import { formatAmount, formatPct, formatPrice, formatUsd } from "@/lib/format";
+import Link from "next/link";
+import { formatAmount, formatClock, formatPct, formatPrice, formatUsd, shortAddress } from "@/lib/format";
 import type { Holding, PortfolioResponse, RadarToken } from "@/lib/types"; // RadarToken: watchlist snapshots
 import { useWatchlist } from "@/lib/use-watchlist";
 import { ShareDialog } from "@/components/share/share-dialog";
@@ -17,21 +18,49 @@ import { usePortfolio } from "./use-portfolio";
 const COLORS = ["#9945ff", "#14f195", "#38bdf8", "#f472b6", "#fbbf24", "#a3e635"];
 const OTHER = "#52525b";
 
+const ADDRESS_RE = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
+
 export function PortfolioView() {
   const { publicKey } = useWallet();
-  const address = publicKey?.toBase58() ?? null;
+  const [preview, setPreview] = useState<string | null>(null);
+  const address = publicKey?.toBase58() ?? preview;
   const { data, error, loading, retry } = usePortfolio(address);
 
-  if (!address) return <ConnectHero />;
-  if (error && !data) return <ErrorState message={error} onRetry={retry} />;
-  if (loading || !data) return <PortfolioSkeleton />;
-  if (data.holdings.length === 0) return <EmptyWallet />;
+  if (!address) return <ConnectHero onPreview={setPreview} />;
+
+  let body: ReactNode;
+  if (error && !data) body = <ErrorState message={error} onRetry={retry} />;
+  else if (loading || !data) body = <PortfolioSkeleton />;
+  else if (data.holdings.length === 0) body = <EmptyWallet />;
+  else
+    body = (
+      <>
+        <Summary data={data} />
+        <HoldingsList holdings={data.holdings} total={data.totalUsd} />
+      </>
+    );
 
   return (
     <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35 }} className="space-y-6">
-      <Summary data={data} />
-      <HoldingsList holdings={data.holdings} total={data.totalUsd} />
+      {!publicKey && preview && <PreviewBanner address={preview} onExit={() => setPreview(null)} />}
+      {body}
     </motion.div>
+  );
+}
+
+function PreviewBanner({ address, onExit }: { address: string; onExit: () => void }) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-surface/70 px-4 py-3 text-sm backdrop-blur">
+      <span className="flex min-w-0 items-center gap-2">
+        <Eye className="size-4 shrink-0 text-accent" />
+        <span className="truncate">
+          Previewing <span className="font-medium tabular-nums">{shortAddress(address)}</span> (read-only)
+        </span>
+      </span>
+      <button onClick={onExit} className="inline-flex min-h-10 items-center rounded-lg border border-border px-3 text-xs font-medium transition hover:bg-border active:scale-95">
+        Exit preview
+      </button>
+    </div>
   );
 }
 
@@ -57,7 +86,7 @@ function Summary({ data }: { data: PortfolioResponse }) {
 
   return (
     <section className="grid gap-4 md:grid-cols-[1fr_320px]">
-      <div className="flex flex-col justify-between rounded-3xl border border-border bg-surface/80 p-6 backdrop-blur">
+      <div className="flex flex-col justify-between rounded-3xl border border-border bg-surface/80 p-5 backdrop-blur sm:p-6">
         <div>
           <div className="flex items-center justify-between">
             <p className="text-sm text-muted">Total balance</p>
@@ -77,7 +106,7 @@ function Summary({ data }: { data: PortfolioResponse }) {
         <div className="mt-6">
           <PerformanceChart address={data.address} />
         </div>
-        <p className="mt-4 text-xs text-muted">Live · refreshes every 30s</p>
+        <p className="mt-4 text-xs text-muted tabular-nums">Updated {formatClock(data.updatedAt)} · refreshes every 30s while this tab is open</p>
       </div>
 
       <div className="relative rounded-3xl border border-border bg-surface/80 p-4 backdrop-blur">
@@ -186,9 +215,19 @@ function TokenIcon({ holding }: { holding: Holding }) {
   );
 }
 
-function ConnectHero() {
+function ConnectHero({ onPreview }: { onPreview: (address: string) => void }) {
+  const [value, setValue] = useState("");
+  const [invalid, setInvalid] = useState(false);
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    const v = value.trim();
+    if (ADDRESS_RE.test(v)) onPreview(v);
+    else setInvalid(true);
+  };
+
   return (
-    <motion.section initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="mx-auto flex max-w-4xl flex-col items-center py-16 text-center md:py-24">
+    <motion.section initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="mx-auto flex max-w-4xl flex-col items-center py-12 text-center md:py-20">
       <span className="mb-6 grid size-14 place-items-center rounded-2xl border border-border bg-surface">
         <Sparkles className="size-6 text-accent" />
       </span>
@@ -200,8 +239,45 @@ function ConnectHero() {
       <p className="mt-5 max-w-md text-balance text-muted">
         Connect a wallet to track your Solana portfolio, from SOL to tokenized stocks, and discover what’s moving beyond the top 100. Priced live by CoinGecko.
       </p>
-      <div className="mt-8"><WalletButton /></div>
-      <p className="mt-4 text-xs text-muted">Read-only. We never request signatures or transactions.</p>
+
+      <div className="mt-8 flex w-full max-w-sm flex-col items-stretch gap-3 sm:max-w-none sm:flex-row sm:items-center sm:justify-center">
+        <div className="hero-wallet flex justify-center">
+          <WalletButton />
+        </div>
+        <Link href="/radar" className="inline-flex h-12 items-center justify-center gap-2 rounded-xl border border-border px-5 text-[15px] font-medium transition hover:bg-border active:scale-95">
+          <Radar className="size-4" /> Explore the Radar
+        </Link>
+      </div>
+
+      <form onSubmit={submit} className="mt-8 w-full max-w-md">
+        <p className="mb-2 text-xs text-muted">No wallet handy? Preview any address.</p>
+        <div className={`flex h-12 items-center gap-2 rounded-xl border bg-surface/60 pl-4 pr-1.5 transition-colors focus-within:border-fg/30 ${invalid ? "border-rose-400/50" : "border-border"}`}>
+          <input
+            value={value}
+            onChange={(e) => {
+              setValue(e.target.value);
+              setInvalid(false);
+            }}
+            placeholder="Paste a Solana wallet address"
+            aria-label="Wallet address to preview"
+            aria-invalid={invalid}
+            spellCheck={false}
+            autoCapitalize="off"
+            autoCorrect="off"
+            className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted"
+          />
+          <button type="submit" disabled={!value.trim()} className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg bg-fg px-3.5 text-sm font-medium text-bg transition active:scale-95 disabled:opacity-30">
+            Preview <ArrowRight className="size-3.5" />
+          </button>
+        </div>
+        {invalid && <p className="mt-2 text-left text-xs text-rose-300">That doesn’t look like a Solana address. Check it and try again.</p>}
+      </form>
+
+      <ul className="mt-10 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs text-muted">
+        <li className="inline-flex items-center gap-1.5"><ShieldCheck className="size-3.5" /> Read-only, no signatures</li>
+        <li className="inline-flex items-center gap-1.5"><Zap className="size-3.5" /> Live CoinGecko prices</li>
+        <li className="inline-flex items-center gap-1.5"><Star className="size-3.5" /> Tokenized stocks included</li>
+      </ul>
     </motion.section>
   );
 }
@@ -227,6 +303,9 @@ function EmptyWallet() {
     <div className="mx-auto max-w-md rounded-3xl border border-dashed border-border py-16 text-center">
       <p className="text-lg font-medium">Nothing here yet</p>
       <p className="mt-2 px-6 text-sm text-muted">This wallet doesn’t hold any priced tokens. Explore the Radar to find your first long-tail pick.</p>
+      <Link href="/radar" className="mt-6 inline-flex h-11 items-center gap-2 rounded-xl bg-fg px-5 text-sm font-medium text-bg transition active:scale-95">
+        <Radar className="size-4" /> Open Radar
+      </Link>
     </div>
   );
 }

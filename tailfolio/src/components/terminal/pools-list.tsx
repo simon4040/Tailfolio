@@ -8,9 +8,11 @@ interface Props {
   pools: PoolSummary[] | undefined;
   selected: string | null;
   onSelect: (address: string) => void;
+  /** Called on hover or press so the chart data can be fetched before the click lands */
+  onWarm?: (address: string) => void;
 }
 
-export function PoolsList({ pools, selected, onSelect }: Props) {
+export function PoolsList({ pools, selected, onSelect, onWarm }: Props) {
   if (!pools) return <ListSkeleton />;
   if (pools.length === 0) return <p className="py-10 text-center text-sm text-muted">No pools found for this token.</p>;
 
@@ -25,6 +27,8 @@ export function PoolsList({ pools, selected, onSelect }: Props) {
             <button
               type="button"
               onClick={() => onSelect(p.address)}
+              onPointerEnter={() => onWarm?.(p.address)}
+              onPointerDown={() => onWarm?.(p.address)}
               aria-pressed={active}
               className={`min-w-0 flex-1 rounded-2xl border px-3.5 py-3 text-left transition active:scale-[0.99] ${
                 active ? "border-fg/40 bg-border/60" : "border-border bg-bg/30 hover:bg-border/40"

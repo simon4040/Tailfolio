@@ -3,7 +3,7 @@
 **Every token you hold. Every token worth finding.** Mainnet only · built for the CoinGecko × Superteam Long Tail hackathon.
 
 ## Features
-- **Portfolio**: connect any Solana wallet to see SPL and Token-2022 balances (including tokenized stocks) priced live from CoinGecko on-chain data, with 24h change, an allocation chart, 7D/30D performance, search, sorting and a shareable image card.
+- **Portfolio**: connect any Solana wallet to see SPL and Token-2022 balances (including tokenized stocks) priced live from CoinGecko on-chain data, with 24h change, an allocation chart, 7D/30D performance, search, sorting and a shareable image card. You can also preview any wallet address read-only without connecting.
 - **Long Tail Radar**: Trending, New pools and Top volume feeds with filters for market cap, volume, liquidity, age and 24h change, plus sorting and a dedicated long tail mode.
 - **Token detail**: an in-app page for any token with price, 24h and 7d change, a 7D/30D price chart, market cap, volume, liquidity, supply and a short description. Open it from a Radar or Watchlist card by clicking the token name, or go to `/token/<coingecko-id>` (for example `/token/bonk`) or `/token/<solana-mint>`.
 - **Token terminal**: on every Solana token page, a candlestick or line chart with volume, 1m to 1d timeframes, infinite history scroll, a pool selector, buy/sell pressure and activity stats, a live trades feed with filters, and a pools list. Live updates can be paused. Your chart settings, timeframe, filters and chosen pool are remembered in the browser.

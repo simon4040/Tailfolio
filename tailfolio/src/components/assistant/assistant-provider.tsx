@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from "react";
+import { usePathname } from "next/navigation";
 import { useWallet } from "@solana/wallet-adapter-react";
 
 export interface ChatMessage {
@@ -9,6 +10,8 @@ export interface ChatMessage {
   content: string;
   /** Names of tools the assistant used to answer */
   tools?: string[];
+  /** When the answer was received (unix ms) */
+  at?: number;
 }
 
 interface AssistantContextValue {
@@ -36,6 +39,9 @@ const nextId = () => `m${Date.now()}-${counter++}`;
 export function AssistantProvider({ children }: { children: ReactNode }) {
   const { publicKey } = useWallet();
   const address = publicKey?.toBase58() ?? null;
+  const pathname = usePathname();
+  const pathRef = useRef(pathname);
+  pathRef.current = pathname;
 
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [loading, setLoading] = useState(false);
@@ -64,11 +70,11 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
         const res = await fetch("/api/chat", {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ messages: history.slice(-12).map(({ role, content }) => ({ role, content })), address }),
+          body: JSON.stringify({ messages: history.slice(-12).map(({ role, content }) => ({ role, content })), address, page: pathRef.current }),
         });
         const json = (await res.json()) as { reply?: string; tools?: string[]; error?: string };
         if (!res.ok || !json.reply) throw new Error(json.error ?? "Something went wrong");
-        commit([...history, { id: nextId(), role: "assistant", content: json.reply, tools: json.tools }]);
+        commit([...history, { id: nextId(), role: "assistant", content: json.reply, tools: json.tools, at: Date.now() }]);
       } catch (e) {
         setError(e instanceof Error ? e.message : "Something went wrong");
       } finally {

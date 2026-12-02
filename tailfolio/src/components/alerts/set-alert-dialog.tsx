@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Bell, X } from "lucide-react";
 import { formatTokenPrice } from "@/lib/format";
 import type { RadarToken } from "@/lib/types";
+import { toast } from "@/lib/toast";
 import { addAlert } from "@/lib/use-alerts";
 import { TokenLogo } from "@/components/tokens/token-card";
 
@@ -44,6 +45,7 @@ export function SetAlertDialog({ token, onClose }: { token: RadarToken | null; o
   const save = () => {
     if (!token || !valid) return;
     addAlert(token, condition, target);
+    toast(`Alert set: ${token.symbol} ${condition} ${formatTokenPrice(target)}`, { action: { label: "Manage", href: "/watchlist" } });
     onClose();
   };
 

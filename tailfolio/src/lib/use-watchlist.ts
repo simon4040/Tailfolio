@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useSyncExternalStore } from "react";
+import { toast } from "./toast";
 import type { RadarToken, WatchItem } from "./types";
 
 const KEY = "tailfolio:watchlist:v1";
@@ -50,6 +51,29 @@ function subscribe(listener: () => void) {
 
 const subscribeNoop = () => () => {};
 
+const HIGHLIGHT_KEY = "tailfolio:watch-highlight";
+
+/** Mint of the token most recently added, so the Watchlist page can softly highlight it once. */
+export function consumeWatchHighlight(): string | null {
+  try {
+    const mint = window.sessionStorage.getItem(HIGHLIGHT_KEY);
+    window.sessionStorage.removeItem(HIGHLIGHT_KEY);
+    return mint;
+  } catch {
+    return null;
+  }
+}
+
+function restore(item: WatchItem) {
+  const current = read();
+  if (current.some((i) => i.mint === item.mint)) return;
+  write([item, ...current].slice(0, MAX_ITEMS));
+}
+
+function announceRemoved(item: WatchItem) {
+  toast(`${item.symbol} removed from your watchlist`, { tone: "info", action: { label: "Undo", onClick: () => restore(item) } });
+}
+
 export function useWatchlist() {
   const items = useSyncExternalStore(subscribe, read, () => EMPTY);
   // false during SSR/hydration so pages can avoid flashing an empty state
@@ -59,14 +83,27 @@ export function useWatchlist() {
 
   const toggle = useCallback((token: RadarToken) => {
     const current = read();
-    if (current.some((i) => i.mint === token.mint)) {
+    const existing = current.find((i) => i.mint === token.mint);
+    if (existing) {
       write(current.filter((i) => i.mint !== token.mint));
+      announceRemoved(existing);
     } else {
       write([{ ...token, addedAt: Date.now() }, ...current].slice(0, MAX_ITEMS));
+      try {
+        window.sessionStorage.setItem(HIGHLIGHT_KEY, token.mint);
+      } catch {
+        /* highlight is optional */
+      }
+      toast(`${token.symbol} added to your watchlist`, { action: { label: "View", href: "/watchlist" } });
     }
   }, []);
 
-  const remove = useCallback((mint: string) => write(read().filter((i) => i.mint !== mint)), []);
+  const remove = useCallback((mint: string) => {
+    const current = read();
+    const existing = current.find((i) => i.mint === mint);
+    write(current.filter((i) => i.mint !== mint));
+    if (existing) announceRemoved(existing);
+  }, []);
 
   return { items, ready, has, toggle, remove };
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { Sparkles } from "lucide-react";
@@ -11,6 +11,20 @@ export function AssistantFab() {
   const pathname = usePathname();
   const { open, setOpen } = useAssistant();
   const onAssistantPage = pathname.startsWith("/assistant");
+  const [tucked, setTucked] = useState(false);
+
+  // Tuck the button away while scrolling down so it never covers content; it returns on scroll up.
+  useEffect(() => {
+    let last = window.scrollY;
+    const onScroll = () => {
+      const y = window.scrollY;
+      if (Math.abs(y - last) < 8) return;
+      setTucked(y > last && y > 120);
+      last = y;
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
 
   useEffect(() => {
     if (!open) return;
@@ -28,15 +42,16 @@ export function AssistantFab() {
           <motion.button
             key="fab"
             initial={{ scale: 0.6, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
+            animate={tucked ? { scale: 0.7, opacity: 0, y: 16 } : { scale: 1, opacity: 1, y: 0 }}
             exit={{ scale: 0.6, opacity: 0 }}
             whileHover={{ scale: 1.06 }}
             whileTap={{ scale: 0.94 }}
+            style={{ pointerEvents: tucked ? "none" : "auto" }}
             onClick={() => setOpen(true)}
             aria-label="Open AI assistant"
-            className="fixed bottom-24 right-4 z-40 grid size-14 place-items-center rounded-full bg-gradient-to-br from-[#9945ff] to-[#14f195] shadow-[0_8px_30px_rgba(153,69,255,0.45)] md:bottom-6 md:right-6"
+            className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] right-3 z-40 grid size-12 place-items-center rounded-full bg-gradient-to-br from-[#9945ff] to-[#14f195] opacity-95 shadow-[0_6px_22px_rgba(153,69,255,0.4)] md:bottom-6 md:right-6 md:size-14"
           >
-            <Sparkles className="size-6 text-black" />
+            <Sparkles className="size-5 text-black md:size-6" />
           </motion.button>
         )}
       </AnimatePresence>

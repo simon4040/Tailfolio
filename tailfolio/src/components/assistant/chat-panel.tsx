@@ -1,17 +1,22 @@
 "use client";
 
 import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
+import { usePathname } from "next/navigation";
 import { useWallet } from "@solana/wallet-adapter-react";
 import { motion } from "framer-motion";
 import { ArrowUp, RotateCcw, Sparkles, X, Zap } from "lucide-react";
+import { WalletButton } from "@/components/wallet-button";
+import { formatClock } from "@/lib/format";
 import { useAssistant, type ChatMessage } from "./assistant-provider";
 
-const SUGGESTIONS = [
-  "What’s performing best in my portfolio?",
-  "Show trending long-tail tokens under $5M market cap",
-  "Compare SOL with BONK",
-  "Which new pools already have real liquidity?",
+const PORTFOLIO_PROMPTS = [
+  "How is my portfolio performing today?",
+  "Which of my holdings moved the most in the last 24h?",
+  "How concentrated is my portfolio?",
 ];
+const DISCOVER_PROMPTS = ["Show trending long-tail tokens under $5M market cap", "Which new pools already have real liquidity?"];
+const COMPARE_PROMPTS = ["Compare SOL with BONK and JUP"];
+const TOKEN_PROMPTS = ["What stands out about this token?", "Is this token’s liquidity healthy?"];
 
 const TOOL_LABELS: Record<string, string> = {
   get_portfolio: "Your portfolio",
@@ -68,14 +73,41 @@ function Bubble({ m }: { m: ChatMessage }) {
       </span>
       <div className="min-w-0 flex-1 space-y-2">
         <div className="text-sm leading-relaxed"><RichText text={m.content} /></div>
-        {m.tools && m.tools.length > 0 && (
-          <p className="flex flex-wrap items-center gap-1.5 text-[11px] text-muted">
-            <Zap className="size-3 text-accent" />
-            Live data: {m.tools.map((t) => TOOL_LABELS[t] ?? t).join(" · ")}
-          </p>
-        )}
+        <p className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] text-muted">
+          <Zap className={`size-3 ${m.tools && m.tools.length > 0 ? "text-accent" : "text-muted"}`} />
+          {m.tools && m.tools.length > 0 ? (
+            <>
+              Based on live CoinGecko data · {m.tools.map((t) => TOOL_LABELS[t] ?? t).join(", ")}
+              {m.at ? <span className="tabular-nums"> · {formatClock(m.at)}</span> : null}
+            </>
+          ) : (
+            "General answer, no live data used"
+          )}
+        </p>
       </div>
     </motion.div>
+  );
+}
+
+function PromptGroup({ title, prompts, onPick, disabled = false, children }: { title: string; prompts: string[]; onPick: (text: string) => void; disabled?: boolean; children?: ReactNode }) {
+  return (
+    <div className="space-y-2">
+      <p className="text-[11px] uppercase tracking-wider text-muted">{title}</p>
+      {children}
+      <div className="flex flex-col gap-2">
+        {prompts.map((p) => (
+          <button
+            key={p}
+            type="button"
+            disabled={disabled}
+            onClick={() => onPick(p)}
+            className="min-h-11 rounded-2xl border border-border px-4 py-2.5 text-left text-sm transition hover:bg-border active:scale-[0.99] disabled:pointer-events-none disabled:opacity-40"
+          >
+            {p}
+          </button>
+        ))}
+      </div>
+    </div>
   );
 }
 
@@ -95,6 +127,8 @@ function Typing() {
 export function ChatPanel({ onClose }: { onClose?: () => void }) {
   const { messages, loading, error, send, retry, reset } = useAssistant();
   const { publicKey } = useWallet();
+  const pathname = usePathname();
+  const onToken = pathname.startsWith("/token/");
   const [draft, setDraft] = useState("");
   const endRef = useRef<HTMLDivElement>(null);
 
@@ -126,18 +160,24 @@ export function ChatPanel({ onClose }: { onClose?: () => void }) {
 
       <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-4 py-5">
         {messages.length === 0 && (
-          <div className="space-y-5 py-4">
+          <div className="space-y-5 py-2">
             <div>
-              <p className="text-lg font-medium">Ask anything about Solana tokens</p>
-              <p className="mt-1 text-sm text-muted">I use live CoinGecko data for your portfolio, the long tail and token comparisons.</p>
+              <p className="text-lg font-medium">Ask about your portfolio or the long tail</p>
+              <p className="mt-1 text-pretty text-sm text-muted">Answers are based on live CoinGecko data. If the data isn’t there, I’ll say so instead of guessing.</p>
             </div>
-            <div className="flex flex-col gap-2">
-              {SUGGESTIONS.map((s) => (
-                <button key={s} onClick={() => void send(s)} className="rounded-2xl border border-border px-4 py-3 text-left text-sm transition-colors hover:bg-border">
-                  {s}
-                </button>
-              ))}
-            </div>
+            {onToken && <PromptGroup title="This token" prompts={TOKEN_PROMPTS} onPick={(t) => void send(t)} />}
+            <PromptGroup title="Your portfolio" prompts={PORTFOLIO_PROMPTS} onPick={(t) => void send(t)} disabled={!publicKey}>
+              {!publicKey && (
+                <div className="flex flex-col gap-3 rounded-2xl border border-dashed border-border px-3.5 py-3">
+                  <p className="text-xs text-muted">Connect a wallet to ask about your holdings.</p>
+                  <div className="[&_.wallet-adapter-button]:w-full [&_.wallet-adapter-button]:justify-center [&_.wallet-adapter-button]:whitespace-nowrap">
+                    <WalletButton />
+                  </div>
+                </div>
+              )}
+            </PromptGroup>
+            <PromptGroup title="Discover" prompts={DISCOVER_PROMPTS} onPick={(t) => void send(t)} />
+            <PromptGroup title="Compare" prompts={COMPARE_PROMPTS} onPick={(t) => void send(t)} />
           </div>
         )}
 

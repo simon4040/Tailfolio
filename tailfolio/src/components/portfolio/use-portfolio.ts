@@ -34,10 +34,16 @@ export function usePortfolio(address: string | null) {
     setLoading(true);
     const ctrl = new AbortController();
     void load(ctrl.signal);
-    const id = setInterval(() => void load(ctrl.signal), REFRESH_MS);
+    // Skip polling while the tab is hidden and refresh as soon as it comes back.
+    const tick = () => {
+      if (document.visibilityState === "visible") void load(ctrl.signal);
+    };
+    const id = setInterval(tick, REFRESH_MS);
+    document.addEventListener("visibilitychange", tick);
     return () => {
       ctrl.abort();
       clearInterval(id);
+      document.removeEventListener("visibilitychange", tick);
     };
   }, [address, load]);
 

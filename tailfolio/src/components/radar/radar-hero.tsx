@@ -20,7 +20,7 @@ export function RadarHero() {
             <span className="absolute inline-flex size-full animate-ping rounded-full bg-accent opacity-75" />
             <span className="relative inline-flex size-1.5 rounded-full bg-accent" />
           </span>
-          Live · Solana mainnet
+          Solana mainnet · CoinGecko on-chain data
         </span>
         <h1 className="mt-4 text-4xl font-semibold tracking-tight md:text-5xl">
           Long Tail <span className="bg-gradient-to-r from-[#9945ff] to-[#14f195] bg-clip-text text-transparent">Radar</span>

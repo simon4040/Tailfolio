@@ -380,12 +380,6 @@ const toPoints = (rows: [number, number][]): HistoryPoint[] => {
 const settledPoints = (r: PromiseSettledResult<[number, number][]>): HistoryPoint[] =>
   r.status === "fulfilled" ? toPoints(r.value) : [];
 
-const changeOver = (points: HistoryPoint[]): number | null => {
-  const first = points[0];
-  const last = points[points.length - 1];
-  return first && last && points.length > 1 && first.v > 0 ? (last.v / first.v - 1) * 100 : null;
-};
-
 /** Plain-text, short description: strips markup and trims to a sentence boundary. */
 function shortDescription(raw: string | null | undefined, max = 360): string | null {
   if (!raw) return null;
@@ -448,10 +442,9 @@ async function getOnchainDetail(mint: string): Promise<TokenDetail> {
   if (price == null) throw new CoinGeckoError("No price available", 404);
 
   const poolAddress = pool?.address ?? null;
-  const [c7, c30] = poolAddress
-    ? await Promise.allSettled([getPoolCloses(poolAddress, mint, "hour", 1, 168), getPoolCloses(poolAddress, mint, "hour", 4, 180)])
-    : [];
-  const charts = { 7: c7 ? settledPoints(c7) : [], 30: c30 ? settledPoints(c30) : [] };
+  // No history is fetched here: the terminal loads its own candles in parallel on the client,
+  // and the 7d change is derived there. This keeps the token page to a single round of API calls.
+  const charts = { 7: [], 30: [] };
 
   return {
     id: mint,
@@ -464,7 +457,7 @@ async function getOnchainDetail(mint: string): Promise<TokenDetail> {
     description,
     priceUsd: price,
     change24h: num(pool?.price_change_percentage?.h24),
-    change7d: changeOver(charts[7]),
+    change7d: null,
     marketCapUsd: num(a.market_cap_usd),
     fdvUsd: num(a.fdv_usd),
     volume24hUsd: num(a.volume_usd?.h24),
@@ -506,9 +499,10 @@ async function getCoinDetail(id: string): Promise<TokenDetail> {
   if (price == null) throw new CoinGeckoError("No price available", 404);
 
   const mint = coin.platforms?.solana || (coin.id === "solana" ? WSOL : null);
+  // With a Solana mint the terminal supplies the charts, so only fetch history for tokens without one.
   const [c7, c30, onchain] = await Promise.allSettled([
-    getCoinPrices(coin.id, 7),
-    getCoinPrices(coin.id, 30),
+    mint ? Promise.reject(new Error("terminal")) : getCoinPrices(coin.id, 7),
+    mint ? Promise.reject(new Error("terminal")) : getCoinPrices(coin.id, 30),
     mint ? getOnchainToken(mint) : Promise.reject(new Error("no mint")),
   ]);
   const pool = onchain.status === "fulfilled" ? onchain.value.pool : undefined;

@@ -63,6 +63,8 @@ function read(): TerminalPrefs {
   return cachedValue;
 }
 
+export const getTerminalPrefs = (): TerminalPrefs => (typeof window === "undefined" ? DEFAULT_PREFS : read());
+
 /** Updates instantly in memory (every subscriber re-renders at once), then persists. */
 export function setTerminalPrefs(patch: Partial<TerminalPrefs>) {
   const next = sanitize({ ...read(), ...patch });
