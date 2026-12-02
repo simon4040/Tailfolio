@@ -109,7 +109,7 @@ export function TokenCard({ token, onAction, watched = false, variant = "radar",
         <Stat label="Age" value={formatAge(token.createdAt)} />
       </dl>
 
-      {/* Volume / liquidity "heat" — a quick read on unusual activity */}
+      {/* Volume / liquidity "heat": a quick read on unusual activity */}
       {heat != null && (
         <div className="relative mt-4">
           <div className="mb-1 flex justify-between text-[10px] uppercase tracking-wide text-muted">
@@ -140,7 +140,7 @@ function Stat({ label, value }: { label: string; value: string }) {
 }
 
 function ChangePill({ value }: { value: number | null }) {
-  if (value == null) return <span className="rounded-full bg-border px-2.5 py-1 text-xs text-muted">—</span>;
+  if (value == null) return <span className="rounded-full bg-border px-2.5 py-1 text-xs text-muted">N/A</span>;
   const up = value >= 0;
   const Icon = up ? ArrowUpRight : ArrowDownRight;
   return (

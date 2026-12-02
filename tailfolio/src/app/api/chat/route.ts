@@ -44,7 +44,7 @@ export async function POST(req: NextRequest) {
   if (!key) return NextResponse.json({ error: "The assistant isn’t configured yet (missing ANTHROPIC_API_KEY)." }, { status: 503 });
 
   const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
-  if (rateLimited(ip)) return NextResponse.json({ error: "Slow down a little — try again in a minute." }, { status: 429 });
+  if (rateLimited(ip)) return NextResponse.json({ error: "You are sending requests too quickly. Please try again in a minute." }, { status: 429 });
 
   let body: { messages?: unknown; address?: unknown };
   try {
@@ -82,7 +82,7 @@ export async function POST(req: NextRequest) {
       const toolUses = data.content.filter((b): b is Extract<Block, { type: "tool_use" }> => b.type === "tool_use");
       if (data.stop_reason !== "tool_use" || toolUses.length === 0) {
         const reply = data.content.flatMap((b) => (b.type === "text" ? [b.text] : [])).join("\n").trim();
-        return NextResponse.json({ reply: reply || "I couldn’t come up with an answer — try rephrasing.", tools: [...used] });
+        return NextResponse.json({ reply: reply || "I couldn’t find a clear answer. Try rephrasing your question.", tools: [...used] });
       }
 
       messages.push({ role: "assistant", content: data.content });
@@ -99,7 +99,7 @@ export async function POST(req: NextRequest) {
       );
       messages.push({ role: "user", content: results });
     }
-    return NextResponse.json({ reply: "That took more lookups than I could finish — try a narrower question.", tools: [...used] });
+    return NextResponse.json({ reply: "That question needed more lookups than I could complete. Try narrowing it down.", tools: [...used] });
   } catch {
     return NextResponse.json({ error: "The assistant is unavailable right now. Please try again." }, { status: 502 });
   }

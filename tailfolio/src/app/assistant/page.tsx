@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { ChatPanel } from "@/components/assistant/chat-panel";
 
-export const metadata: Metadata = { title: "AI Assistant — Tailfolio" };
+export const metadata: Metadata = { title: "AI Assistant | Tailfolio" };
 
 export default function AssistantPage() {
   return (

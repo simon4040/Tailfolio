@@ -3,11 +3,11 @@
 **Your Solana portfolio, powered by the long tail.** Mainnet only · built for the CoinGecko × Superteam Long Tail hackathon.
 
 ## Features
-- **Portfolio** — connect any Solana wallet; SPL + Token-2022 balances (incl. tokenized stocks) priced live via CoinGecko on-chain data, 24h change, allocation donut, 7D/30D performance chart, search + sort, shareable image card.
-- **Long Tail Radar** — Trending / New pools / Top volume feeds with filters (market cap, volume, liquidity, age, 24h change), sorting and a "long tail" mode.
-- **Watchlist** — saved locally, refreshed live, add/remove from Portfolio and Radar.
-- **Price alerts** — above/below targets on watched tokens; toasts + optional browser notifications while the app is open.
-- **AI assistant** — floating chat + `/assistant`; answers from live portfolio, Radar, search and market data tools.
+- **Portfolio**: connect any Solana wallet to see SPL and Token-2022 balances (including tokenized stocks) priced live from CoinGecko on-chain data, with 24h change, an allocation chart, 7D/30D performance, search, sorting and a shareable image card.
+- **Long Tail Radar**: Trending, New pools and Top volume feeds with filters for market cap, volume, liquidity, age and 24h change, plus sorting and a dedicated long tail mode.
+- **Watchlist**: tokens are saved locally, refreshed live, and can be added or removed from Portfolio and Radar.
+- **Price alerts**: set above or below targets on watched tokens and get in-app toasts and optional browser notifications while the app is open.
+- **AI assistant**: a floating chat and a dedicated `/assistant` page that answer questions using live portfolio, Radar, search and market data.
 
 ## Setup
 ```bash
@@ -22,7 +22,7 @@ Requires Node 20+.
 | --- | --- |
 | `COINGECKO_API_KEY` | CoinGecko key (on-chain endpoints need a paid plan) |
 | `COINGECKO_API_BASE` / `COINGECKO_API_HEADER` | Override for demo keys (`https://api.coingecko.com/api/v3`, `x-cg-demo-api-key`) |
-| `SOLANA_RPC_URL` | Dedicated mainnet RPC (Helius, Triton…) — the public endpoint is rate-limited |
+| `SOLANA_RPC_URL` | Dedicated mainnet RPC (Helius, Triton, etc.). The public endpoint is rate-limited |
 | `ANTHROPIC_API_KEY` / `ANTHROPIC_MODEL` | AI assistant (model optional) |
 
 No secret uses the `NEXT_PUBLIC_` prefix; the browser only talks to this app's own `/api/*` routes.
@@ -39,7 +39,7 @@ src/
 Notes
 - Portfolio history is **estimated** from current balances × historical prices (top 8 holdings; the rest held flat). It is not transaction-accurate.
 - Alerts, watchlist and chat state live in the browser; alerts only fire while a tab is open.
-- The rate limiter on `/api/chat` is in-memory — swap for Upstash/Redis for multi-instance deploys.
+- The rate limiter on `/api/chat` is in-memory. Use Upstash or Redis for multi-instance deployments.
 
 ## Deploy
 Push to GitHub, import into Vercel, add the env vars above, deploy.

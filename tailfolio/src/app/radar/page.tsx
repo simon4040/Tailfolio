@@ -7,7 +7,7 @@ import { FeedTabs } from "@/components/radar/feed-tabs";
 import { RadarClient } from "@/components/radar/radar-client";
 import { RadarError, RadarSkeleton } from "@/components/radar/radar-states";
 
-export const metadata: Metadata = { title: "Long Tail Radar — Tailfolio" };
+export const metadata: Metadata = { title: "Long Tail Radar | Tailfolio" };
 
 const isFeed = (v: string | undefined): v is Feed => !!v && (FEEDS as readonly string[]).includes(v);
 

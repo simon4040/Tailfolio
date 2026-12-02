@@ -14,7 +14,7 @@ export async function GET(req: NextRequest) {
   } catch (e) {
     const limited = e instanceof CoinGeckoError && e.status === 429;
     return NextResponse.json(
-      { error: limited ? "Rate limited — retrying shortly" : "Could not load tokens" },
+      { error: limited ? "Rate limit reached. Retrying shortly." : "Could not load tokens" },
       { status: limited ? 429 : 502 },
     );
   }

@@ -36,7 +36,7 @@ export function PortfolioView() {
 }
 
 function Change({ pct, className = "" }: { pct: number | null; className?: string }) {
-  if (pct == null) return <span className={`text-muted ${className}`}>—</span>;
+  if (pct == null) return <span className={`text-muted ${className}`}>N/A</span>;
   const up = pct >= 0;
   const Icon = up ? ArrowUpRight : ArrowDownRight;
   return (
@@ -193,7 +193,7 @@ function ConnectHero() {
         <Sparkles className="size-6 text-accent" />
       </span>
       <h1 className="text-4xl font-semibold tracking-tight md:text-5xl">Your Solana portfolio, powered by the long tail</h1>
-      <p className="mt-4 text-balance text-muted">Connect a wallet to see every token you hold — from SOL to tokenized stocks — priced live by CoinGecko.</p>
+      <p className="mt-4 text-balance text-muted">Connect a wallet to see every token you hold, from SOL to tokenized stocks, priced live by CoinGecko.</p>
       <div className="mt-8"><WalletButton /></div>
       <p className="mt-4 text-xs text-muted">Read-only. We never request signatures or transactions.</p>
     </motion.section>

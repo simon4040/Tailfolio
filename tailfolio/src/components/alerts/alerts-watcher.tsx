@@ -63,7 +63,7 @@ export function AlertsWatcher() {
           }
         }
       } catch {
-        /* transient network error — try again next tick */
+        /* transient network error: try again next tick */
       }
     };
 

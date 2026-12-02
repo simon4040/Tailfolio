@@ -32,7 +32,7 @@ export function formatTokenPrice(n: number): string {
 }
 
 export function formatCompactOrDash(n: number | null | undefined): string {
-  return n == null || n <= 0 ? "—" : usdCompact.format(n);
+  return n == null || n <= 0 ? "N/A" : usdCompact.format(n);
 }
 
 export function ageInHours(iso: string): number {
@@ -40,9 +40,9 @@ export function ageInHours(iso: string): number {
 }
 
 export function formatAge(iso: string | null): string {
-  if (!iso) return "—";
+  if (!iso) return "N/A";
   const h = ageInHours(iso);
-  if (!Number.isFinite(h) || h < 0) return "—";
+  if (!Number.isFinite(h) || h < 0) return "N/A";
   if (h < 1) return `${Math.max(1, Math.round(h * 60))}m`;
   if (h < 48) return `${Math.round(h)}h`;
   const d = h / 24;

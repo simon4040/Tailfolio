@@ -86,7 +86,7 @@ export function ShareDialog({ open, onClose, data }: { open: boolean; onClose: (
             <label className="mt-4 flex cursor-pointer items-center justify-between gap-3 rounded-2xl border border-border px-4 py-3 text-sm">
               <span>
                 Show total balance
-                <span className="block text-xs text-muted">Off by default — only % change and allocation are shown.</span>
+                <span className="block text-xs text-muted">Off by default. Only % change and allocation are shown.</span>
               </span>
               <input type="checkbox" checked={showBalance} onChange={(e) => setShowBalance(e.target.checked)} className="size-4 accent-[#14f195]" />
             </label>
@@ -109,7 +109,7 @@ export function ShareDialog({ open, onClose, data }: { open: boolean; onClose: (
                 <button onClick={() => void navigator.share({ title: "Tailfolio", text, url: absolute() }).catch(() => {})} className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-border text-sm hover:bg-border"><Share2 className="size-4" /> Share…</button>
               )}
             </div>
-            <p className="mt-3 text-[11px] text-muted">“Post on X” also copies the image link — paste it into your post.</p>
+            <p className="mt-3 text-[11px] text-muted">“Post on X” also copies the image link, so you can paste it into your post.</p>
           </motion.div>
         </motion.div>
       )}

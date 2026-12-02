@@ -108,7 +108,7 @@ export async function getTokenMeta(mints: string[]): Promise<Map<string, TokenMe
 const WSOL = "So11111111111111111111111111111111111111112";
 const USDC = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
 const USDT = "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB";
-/** Majors and stables are not "long tail" — keep them out of discovery feeds. */
+/** Majors and stables are not "long tail", so they are excluded from discovery feeds. */
 const EXCLUDED = new Set([WSOL, USDC, USDT]);
 
 const num = (v: string | null | undefined): number | null => {

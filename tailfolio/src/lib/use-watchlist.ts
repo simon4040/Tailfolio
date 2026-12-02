@@ -30,7 +30,7 @@ function write(items: WatchItem[]) {
     window.localStorage.setItem(KEY, raw);
     cachedRaw = raw;
   } catch {
-    /* storage unavailable (private mode / quota) — keep in-memory value only */
+    /* storage unavailable (private mode or quota exceeded): keep in-memory value only */
   }
   cachedValue = items;
   listeners.forEach((l) => l());

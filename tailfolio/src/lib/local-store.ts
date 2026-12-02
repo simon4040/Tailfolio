@@ -25,7 +25,7 @@ export function createLocalStore<T>(key: string) {
       window.localStorage.setItem(key, raw);
       cachedRaw = raw;
     } catch {
-      /* storage unavailable — keep in-memory value */
+      /* storage unavailable: keep in-memory value */
     }
     cached = items;
     listeners.forEach((l) => l());

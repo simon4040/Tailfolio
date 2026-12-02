@@ -112,8 +112,8 @@ export function RadarClient({ tokens }: { tokens: RadarToken[] }) {
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <StatTile label="Tokens in view" value={String(list.length)} />
         <StatTile label="Combined volume 24h" value={formatCompactUsd(stats.volume)} />
-        <StatTile label="Median 24h change" value={stats.median == null ? "—" : formatPct(stats.median)} tone={stats.median == null ? undefined : stats.median >= 0 ? "up" : "down"} />
-        <StatTile label="Top mover" value={stats.top ? stats.top.symbol : "—"} sub={stats.top?.change24h != null ? formatPct(stats.top.change24h) : undefined} tone="up" />
+        <StatTile label="Median 24h change" value={stats.median == null ? "N/A" : formatPct(stats.median)} tone={stats.median == null ? undefined : stats.median >= 0 ? "up" : "down"} />
+        <StatTile label="Top mover" value={stats.top ? stats.top.symbol : "N/A"} sub={stats.top?.change24h != null ? formatPct(stats.top.change24h) : undefined} tone="up" />
       </div>
 
       {/* Controls */}

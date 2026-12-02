@@ -72,7 +72,7 @@ export function WatchlistView() {
 
       {error && items.length > 0 && (
         <div className="flex items-center justify-between gap-3 rounded-2xl border border-amber-300/20 bg-amber-300/5 px-4 py-3 text-sm">
-          <span className="text-amber-200/90">Couldn’t refresh prices — showing last saved data.</span>
+          <span className="text-amber-200/90">Couldn’t refresh prices. Showing last saved data.</span>
           <button onClick={() => void refresh()} className="inline-flex items-center gap-1.5 text-xs font-medium hover:underline">
             <RefreshCw className="size-3.5" /> Retry
           </button>

@@ -11,7 +11,7 @@ const num = (v: string | null): number | null => {
 
 /**
  * Renders a 1200×630 share image. Everything comes from query params (no wallet data is
- * fetched here), so users choose what to reveal — e.g. omit `v` to hide the balance.
+ * fetched here), so users choose what to reveal (for example, omit `v` to hide the balance).
  *   v = total USD (optional) · c = 24h change % · h = "SOL:62.1,JUP:20" · a = short address
  */
 export function GET(req: NextRequest) {

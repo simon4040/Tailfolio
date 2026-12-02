@@ -10,7 +10,7 @@ import "./globals.css";
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 
 export const metadata: Metadata = {
-  title: "Tailfolio — Your Solana portfolio, powered by the long tail",
+  title: "Tailfolio | Your Solana portfolio, powered by the long tail",
   description: "Real-time Solana portfolio tracking and long-tail token discovery, powered by CoinGecko.",
 };
 
