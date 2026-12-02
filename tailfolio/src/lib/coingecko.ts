@@ -1,5 +1,5 @@
 import "server-only";
-import type { Feed, RadarToken } from "@/lib/types";
+import type { Feed, HistoryPoint, RadarToken, TokenDetail } from "@/lib/types";
 
 const BASE = process.env.COINGECKO_API_BASE ?? "https://pro-api.coingecko.com/api/v3";
 const HEADER = process.env.COINGECKO_API_HEADER ?? "x-cg-pro-api-key";
@@ -344,4 +344,191 @@ export async function getCoinPrices(id: string, days: number, daily = false): Pr
     900,
   );
   return res.prices;
+}
+
+/* ---------------------------------------------------------------------------
+ * Token detail (in-app token page)
+ * ------------------------------------------------------------------------- */
+
+const MINT_RE = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
+const COIN_ID_RE = /^[a-z0-9][a-z0-9._-]{0,99}$/;
+const MAX_CHART_POINTS = 200;
+
+const toPoints = (rows: [number, number][]): HistoryPoint[] => {
+  const points = rows
+    .filter(([, v]) => Number.isFinite(v))
+    .sort((a, b) => a[0] - b[0])
+    .map(([t, v]) => ({ t, v }));
+  if (points.length <= MAX_CHART_POINTS) return points;
+  const step = Math.ceil(points.length / MAX_CHART_POINTS);
+  return points.filter((_, i) => i % step === 0 || i === points.length - 1);
+};
+
+const settledPoints = (r: PromiseSettledResult<[number, number][]>): HistoryPoint[] =>
+  r.status === "fulfilled" ? toPoints(r.value) : [];
+
+const changeOver = (points: HistoryPoint[]): number | null => {
+  const first = points[0];
+  const last = points[points.length - 1];
+  return first && last && points.length > 1 && first.v > 0 ? (last.v / first.v - 1) * 100 : null;
+};
+
+/** Plain-text, short description: strips markup and trims to a sentence boundary. */
+function shortDescription(raw: string | null | undefined, max = 360): string | null {
+  if (!raw) return null;
+  const text = raw
+    .replace(/<[^>]*>/g, " ")
+    .replace(/&amp;/g, "&")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (!text) return null;
+  if (text.length <= max) return text;
+  const cut = text.slice(0, max);
+  const end = cut.lastIndexOf(". ");
+  return end > max * 0.5 ? cut.slice(0, end + 1) : `${cut.replace(/\s+\S*$/, "")}…`;
+}
+
+const geckoTerminalUrl = (mint: string | null, pool: string | null): string | null =>
+  pool ? `https://www.geckoterminal.com/solana/pools/${pool}` : mint ? `https://www.geckoterminal.com/solana/tokens/${mint}` : null;
+
+interface OnchainTokenResponse {
+  data: {
+    attributes: {
+      address: string;
+      name: string;
+      symbol: string;
+      image_url?: string | null;
+      price_usd?: string | null;
+      fdv_usd?: string | null;
+      market_cap_usd?: string | null;
+      total_reserve_in_usd?: string | null;
+      normalized_total_supply?: string | null;
+      volume_usd?: Record<string, string | null>;
+    };
+    relationships?: { top_pools?: { data?: { id: string }[] } };
+  };
+  included?: { id: string; type: string; attributes: PoolAttributes }[];
+}
+
+async function getOnchainToken(mint: string) {
+  const res = await cg<OnchainTokenResponse>(`/onchain/networks/solana/tokens/${mint}?include=top_pools`, 30);
+  const poolId = res.data.relationships?.top_pools?.data?.[0]?.id;
+  const pool = res.included?.find((i) => i.type === "pool" && i.id === poolId)?.attributes;
+  return { a: res.data.attributes, pool };
+}
+
+async function getOnchainDescription(mint: string): Promise<string | null> {
+  const res = await cg<{ data: { attributes: { description?: string | null } } }>(
+    `/onchain/networks/solana/tokens/${mint}/info`,
+    3600,
+  );
+  return shortDescription(res.data.attributes.description);
+}
+
+async function getOnchainDetail(mint: string): Promise<TokenDetail> {
+  const [{ a, pool }, description] = await Promise.all([getOnchainToken(mint), getOnchainDescription(mint).catch(() => null)]);
+  const price = num(a.price_usd);
+  if (price == null) throw new CoinGeckoError("No price available", 404);
+
+  const poolAddress = pool?.address ?? null;
+  const [c7, c30] = poolAddress
+    ? await Promise.allSettled([getPoolCloses(poolAddress, mint, "hour", 1, 168), getPoolCloses(poolAddress, mint, "hour", 4, 180)])
+    : [];
+  const charts = { 7: c7 ? settledPoints(c7) : [], 30: c30 ? settledPoints(c30) : [] };
+
+  return {
+    id: mint,
+    source: "onchain",
+    coinId: null,
+    mint: a.address,
+    symbol: a.symbol,
+    name: a.name,
+    logo: image(a.image_url),
+    description,
+    priceUsd: price,
+    change24h: num(pool?.price_change_percentage?.h24),
+    change7d: changeOver(charts[7]),
+    marketCapUsd: num(a.market_cap_usd),
+    fdvUsd: num(a.fdv_usd),
+    volume24hUsd: num(a.volume_usd?.h24),
+    liquidityUsd: num(a.total_reserve_in_usd),
+    circulatingSupply: null,
+    totalSupply: num(a.normalized_total_supply),
+    poolAddress,
+    geckoTerminalUrl: geckoTerminalUrl(a.address, poolAddress),
+    charts,
+  };
+}
+
+interface CoinDetailResponse {
+  id: string;
+  symbol: string;
+  name: string;
+  description?: { en?: string | null };
+  image?: { large?: string | null; small?: string | null };
+  platforms?: Record<string, string>;
+  market_data?: {
+    current_price?: { usd?: number | null };
+    market_cap?: { usd?: number | null };
+    fully_diluted_valuation?: { usd?: number | null };
+    total_volume?: { usd?: number | null };
+    price_change_percentage_24h?: number | null;
+    price_change_percentage_7d?: number | null;
+    circulating_supply?: number | null;
+    total_supply?: number | null;
+  };
+}
+
+async function getCoinDetail(id: string): Promise<TokenDetail> {
+  const coin = await cg<CoinDetailResponse>(
+    `/coins/${encodeURIComponent(id)}?localization=false&tickers=false&community_data=false&developer_data=false&sparkline=false`,
+    60,
+  );
+  const m = coin.market_data;
+  const price = m?.current_price?.usd;
+  if (price == null) throw new CoinGeckoError("No price available", 404);
+
+  const mint = coin.platforms?.solana || (coin.id === "solana" ? WSOL : null);
+  const [c7, c30, onchain] = await Promise.allSettled([
+    getCoinPrices(coin.id, 7),
+    getCoinPrices(coin.id, 30),
+    mint ? getOnchainToken(mint) : Promise.reject(new Error("no mint")),
+  ]);
+  const pool = onchain.status === "fulfilled" ? onchain.value.pool : undefined;
+  const liquidity = onchain.status === "fulfilled" ? num(onchain.value.a.total_reserve_in_usd) : null;
+  const poolAddress = pool?.address ?? null;
+
+  return {
+    id: coin.id,
+    source: "coin",
+    coinId: coin.id,
+    mint,
+    symbol: coin.symbol,
+    name: coin.name,
+    logo: image(coin.image?.large ?? coin.image?.small),
+    description: shortDescription(coin.description?.en),
+    priceUsd: price,
+    change24h: m?.price_change_percentage_24h ?? null,
+    change7d: m?.price_change_percentage_7d ?? null,
+    marketCapUsd: m?.market_cap?.usd ?? null,
+    fdvUsd: m?.fully_diluted_valuation?.usd ?? null,
+    volume24hUsd: m?.total_volume?.usd ?? null,
+    liquidityUsd: liquidity,
+    circulatingSupply: m?.circulating_supply ?? null,
+    totalSupply: m?.total_supply ?? null,
+    poolAddress,
+    geckoTerminalUrl: geckoTerminalUrl(mint, poolAddress),
+    charts: { 7: settledPoints(c7), 30: settledPoints(c30) },
+  };
+}
+
+/** Token detail by CoinGecko coin id (e.g. "bonk") or Solana mint address. Throws a 404 CoinGeckoError when unknown. */
+export async function getTokenDetail(id: string): Promise<TokenDetail> {
+  if (MINT_RE.test(id)) return getOnchainDetail(id);
+  if (COIN_ID_RE.test(id)) return getCoinDetail(id);
+  throw new CoinGeckoError("Unknown token", 404);
 }

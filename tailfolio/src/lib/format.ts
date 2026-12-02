@@ -49,3 +49,10 @@ export function formatAge(iso: string | null): string {
   if (d < 60) return `${Math.round(d)}d`;
   return `${Math.round(d / 30)}mo`;
 }
+
+const numberCompact = new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 2 });
+
+/** Compact plain number (supply, counts): 1.2B, 48.5M. */
+export function formatCompactNumber(n: number | null | undefined): string {
+  return n == null || !Number.isFinite(n) || n <= 0 ? "N/A" : numberCompact.format(n);
+}

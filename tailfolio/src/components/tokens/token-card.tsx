@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import { motion } from "framer-motion";
 import { ArrowDownRight, ArrowUpRight, Bell, ExternalLink, Star, X } from "lucide-react";
 import { formatAge, formatCompactOrDash, formatTokenPrice } from "@/lib/format";
@@ -80,7 +81,9 @@ export function TokenCard({ token, onAction, watched = false, variant = "radar",
             <span className="truncate">{token.symbol}</span>
             <ExternalLink className="size-3 shrink-0 text-muted opacity-0 transition-opacity group-hover:opacity-100 [@media(hover:none)]:opacity-100" />
           </a>
-          <p className="truncate text-xs text-muted">{token.name}</p>
+          <Link href={`/token/${token.mint}`} className="block truncate text-xs text-muted hover:text-fg hover:underline" title={`View ${token.symbol} details`}>
+            {token.name}
+          </Link>
         </div>
         <div className="flex shrink-0 items-center gap-1.5">
           {onAlert && (
@@ -139,7 +142,7 @@ function Stat({ label, value }: { label: string; value: string }) {
   );
 }
 
-function ChangePill({ value }: { value: number | null }) {
+export function ChangePill({ value }: { value: number | null }) {
   if (value == null) return <span className="rounded-full bg-border px-2.5 py-1 text-xs text-muted">N/A</span>;
   const up = value >= 0;
   const Icon = up ? ArrowUpRight : ArrowDownRight;

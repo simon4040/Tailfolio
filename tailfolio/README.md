@@ -5,6 +5,7 @@
 ## Features
 - **Portfolio**: connect any Solana wallet to see SPL and Token-2022 balances (including tokenized stocks) priced live from CoinGecko on-chain data, with 24h change, an allocation chart, 7D/30D performance, search, sorting and a shareable image card.
 - **Long Tail Radar**: Trending, New pools and Top volume feeds with filters for market cap, volume, liquidity, age and 24h change, plus sorting and a dedicated long tail mode.
+- **Token detail**: an in-app page for any token with price, 24h and 7d change, a 7D/30D price chart, market cap, volume, liquidity, supply and a short description. Open it from a Radar or Watchlist card by clicking the token name, or go to `/token/<coingecko-id>` (for example `/token/bonk`) or `/token/<solana-mint>`.
 - **Watchlist**: tokens are saved locally, refreshed live, and can be added or removed from Portfolio and Radar.
 - **Price alerts**: set above or below targets on watched tokens and get in-app toasts and optional browser notifications while the app is open.
 - **AI assistant**: a floating chat and a dedicated `/assistant` page that answer questions using live portfolio, Radar, search and market data.

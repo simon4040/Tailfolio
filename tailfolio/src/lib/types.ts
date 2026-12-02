@@ -70,3 +70,30 @@ export interface PriceAlert {
   triggeredAt?: number;
   triggeredPrice?: number;
 }
+
+/** Full detail for the in-app token page. Works for a CoinGecko coin id or a Solana mint. */
+export interface TokenDetail {
+  /** Route id the page was opened with */
+  id: string;
+  source: "coin" | "onchain";
+  coinId: string | null;
+  /** Solana mint, when the token has one (needed for watchlist and GeckoTerminal) */
+  mint: string | null;
+  symbol: string;
+  name: string;
+  logo: string | null;
+  description: string | null;
+  priceUsd: number;
+  change24h: number | null;
+  change7d: number | null;
+  marketCapUsd: number | null;
+  fdvUsd: number | null;
+  volume24hUsd: number | null;
+  liquidityUsd: number | null;
+  circulatingSupply: number | null;
+  totalSupply: number | null;
+  poolAddress: string | null;
+  geckoTerminalUrl: string | null;
+  /** Price history keyed by range in days */
+  charts: { 7: HistoryPoint[]; 30: HistoryPoint[] };
+}
