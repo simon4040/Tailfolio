@@ -23,7 +23,7 @@ Requires Node 20+.
 | `COINGECKO_API_KEY` | CoinGecko key (on-chain endpoints need a paid plan) |
 | `COINGECKO_API_BASE` / `COINGECKO_API_HEADER` | Override for demo keys (`https://api.coingecko.com/api/v3`, `x-cg-demo-api-key`) |
 | `SOLANA_RPC_URL` | Dedicated mainnet RPC (Helius, Triton, etc.). The public endpoint is rate-limited |
-| `ANTHROPIC_API_KEY` / `ANTHROPIC_MODEL` | AI assistant (model optional) |
+| `GEMINI_API_KEY` / `GEMINI_MODEL` | AI assistant powered by Google Gemini (model optional, defaults to `gemini-3.5-flash-lite`). Get a free key at https://aistudio.google.com/apikey |
 
 No secret uses the `NEXT_PUBLIC_` prefix; the browser only talks to this app's own `/api/*` routes.
 
