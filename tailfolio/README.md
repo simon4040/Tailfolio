@@ -25,8 +25,12 @@ Requires Node 20+.
 | `COINGECKO_API_BASE` / `COINGECKO_API_HEADER` | Override for demo keys (`https://api.coingecko.com/api/v3`, `x-cg-demo-api-key`) |
 | `SOLANA_RPC_URL` | Dedicated mainnet RPC (Helius, Triton, etc.). The public endpoint is rate-limited |
 | `GEMINI_API_KEY` / `GEMINI_MODEL` | AI assistant powered by Google Gemini (model optional, defaults to `gemini-3.5-flash-lite`). Get a free key at https://aistudio.google.com/apikey |
+| `SITE_URL` | Optional. Public URL of your deployment, used for absolute social share images (X, Telegram, etc.). On Vercel it falls back to the production domain automatically |
 
 No secret uses the `NEXT_PUBLIC_` prefix; the browser only talks to this app's own `/api/*` routes.
+
+## Branding
+The logo, wordmark, browser icons (`src/app/icon.svg`, `apple-icon.tsx`, `favicon.ico`) and the social share card (`opengraph-image.tsx`, `twitter-image.tsx`, `src/lib/og-card.tsx`) are generated in code. The mark lives in `src/components/brand/logo.tsx`.
 
 ## Architecture
 ```

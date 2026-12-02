@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Bot, Radar, Star, Wallet } from "lucide-react";
 import { motion } from "framer-motion";
+import { Logo } from "@/components/brand/logo";
 import { WalletButton } from "./wallet-button";
 
 const TABS = [
@@ -20,11 +21,8 @@ export function TopNav() {
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-bg/70 backdrop-blur-xl">
       <div className="mx-auto flex h-16 max-w-5xl items-center justify-between px-4">
-        <Link href="/" className="flex items-center gap-2 font-semibold tracking-tight">
-          <span className="grid size-7 place-items-center rounded-lg bg-gradient-to-br from-[#9945ff] to-[#14f195] text-xs font-bold text-black">
-            T
-          </span>
-          Tailfolio
+        <Link href="/" aria-label="Tailfolio home" className="rounded-xl py-1">
+          <Logo size={34} />
         </Link>
         <nav className="hidden items-center gap-1 md:flex">
           {TABS.map(({ href, label }) => (

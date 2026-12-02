@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Inter } from "next/font/google";
+import { Inter, Space_Grotesk } from "next/font/google";
 import { Providers } from "@/components/providers";
 import { BottomTabs, TopNav } from "@/components/nav";
 import { AssistantFab } from "@/components/assistant/assistant-fab";
@@ -8,17 +8,30 @@ import "@solana/wallet-adapter-react-ui/styles.css";
 import "./globals.css";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
+const brand = Space_Grotesk({ subsets: ["latin"], weight: ["600", "700"], variable: "--font-brand" });
+
+// Absolute base for social images. Set SITE_URL on your host; Vercel's production URL is the fallback.
+const siteUrl =
+  process.env.SITE_URL ??
+  (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "http://localhost:3000");
+
+const TITLE = "Tailfolio | Your Solana portfolio, powered by the long tail";
+const DESCRIPTION = "Real-time Solana portfolio tracking and long-tail token discovery, powered by CoinGecko.";
 
 export const metadata: Metadata = {
-  title: "Tailfolio | Your Solana portfolio, powered by the long tail",
-  description: "Real-time Solana portfolio tracking and long-tail token discovery, powered by CoinGecko.",
+  metadataBase: new URL(siteUrl),
+  title: TITLE,
+  description: DESCRIPTION,
+  applicationName: "Tailfolio",
+  openGraph: { type: "website", siteName: "Tailfolio", title: TITLE, description: DESCRIPTION, url: "/" },
+  twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION },
 };
 
 export const viewport: Viewport = { themeColor: "#08080a", viewportFit: "cover" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" suppressHydrationWarning className={inter.variable}>
+    <html lang="en" suppressHydrationWarning className={`${inter.variable} ${brand.variable}`}>
       <body className="min-h-dvh antialiased">
         <Providers>
           <div className="ambient min-h-dvh">
