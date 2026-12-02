@@ -15,8 +15,8 @@ const siteUrl =
   process.env.SITE_URL ??
   (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "http://localhost:3000");
 
-const TITLE = "Tailfolio | Your Solana portfolio, powered by the long tail";
-const DESCRIPTION = "Real-time Solana portfolio tracking and long-tail token discovery, powered by CoinGecko.";
+const TITLE = "Tailfolio | Every token you hold. Every token worth finding.";
+const DESCRIPTION = "Track your Solana portfolio and discover long-tail tokens beyond the top 100, with live CoinGecko data.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),

@@ -188,12 +188,18 @@ function TokenIcon({ holding }: { holding: Holding }) {
 
 function ConnectHero() {
   return (
-    <motion.section initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="mx-auto flex max-w-xl flex-col items-center py-16 text-center md:py-24">
+    <motion.section initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="mx-auto flex max-w-4xl flex-col items-center py-16 text-center md:py-24">
       <span className="mb-6 grid size-14 place-items-center rounded-2xl border border-border bg-surface">
         <Sparkles className="size-6 text-accent" />
       </span>
-      <h1 className="text-4xl font-semibold tracking-tight md:text-5xl">Your Solana portfolio, powered by the long tail</h1>
-      <p className="mt-4 text-balance text-muted">Connect a wallet to see every token you hold, from SOL to tokenized stocks, priced live by CoinGecko.</p>
+      <h1 className="text-4xl font-semibold leading-[1.08] tracking-tight md:text-6xl">
+        Every token you hold.
+        <br />
+        <span className="bg-gradient-to-r from-[#a45cff] via-[#5f8bff] to-[#14f195] bg-clip-text text-transparent">Every token worth finding.</span>
+      </h1>
+      <p className="mt-5 max-w-md text-balance text-muted">
+        Connect a wallet to track your Solana portfolio, from SOL to tokenized stocks, and discover what’s moving beyond the top 100. Priced live by CoinGecko.
+      </p>
       <div className="mt-8"><WalletButton /></div>
       <p className="mt-4 text-xs text-muted">Read-only. We never request signatures or transactions.</p>
     </motion.section>

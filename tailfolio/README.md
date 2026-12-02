@@ -1,6 +1,6 @@
 # Tailfolio
 
-**Your Solana portfolio, powered by the long tail.** Mainnet only · built for the CoinGecko × Superteam Long Tail hackathon.
+**Every token you hold. Every token worth finding.** Mainnet only · built for the CoinGecko × Superteam Long Tail hackathon.
 
 ## Features
 - **Portfolio**: connect any Solana wallet to see SPL and Token-2022 balances (including tokenized stocks) priced live from CoinGecko on-chain data, with 24h change, an allocation chart, 7D/30D performance, search, sorting and a shareable image card.

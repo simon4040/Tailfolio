@@ -2,10 +2,10 @@ import { ImageResponse } from "next/og";
 import { LogoMark } from "@/components/brand/logo";
 
 export const OG_SIZE = { width: 1200, height: 630 };
-export const OG_ALT = "Tailfolio: your Solana portfolio, powered by the long tail";
+export const OG_ALT = "Tailfolio: every token you hold, every token worth finding";
 
-const HEADLINE_A = "Your Solana portfolio,";
-const HEADLINE_B = "powered by the long tail.";
+const HEADLINE_A = "Every token you hold.";
+const HEADLINE_B = "Every token worth finding.";
 const CHIPS = ["Portfolio", "Long Tail Radar", "Watchlist and alerts", "AI assistant"];
 const BRAND = "Tailfolio";
 
