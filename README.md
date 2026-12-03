@@ -8,7 +8,7 @@ Built for the **CoinGecko API x Superteam "Long Tail" hackathon**, Consumer Apps
 
 | | |
 | --- | --- |
-| Live app | _add your deployed URL before submitting_ |
+| Live app | _https://tailfolio.vercel.app/_ |
 | Demo video (max 3 min) | _add your YouTube, Loom or X link before submitting_ |
 | X post | _(https://x.com/simnojie/status/2128440216595931363?a=f3kYMFApvQSLGvceRsc&s=20)_ |
 
