@@ -10,7 +10,7 @@ Built for the **CoinGecko API x Superteam "Long Tail" hackathon**, Consumer Apps
 | --- | --- |
 | Live app | _add your deployed URL before submitting_ |
 | Demo video (max 3 min) | _add your YouTube, Loom or X link before submitting_ |
-| X post | _[add your post link (tag @coingecko_api and @superteam)](https://x.com/simnojie/status/2128440216595931363?a=f3kYMFApvQSLGvceRsc&s=20)_ |
+| X post | _(https://x.com/simnojie/status/2128440216595931363?a=f3kYMFApvQSLGvceRsc&s=20)_ |
 
 <!--
 Add 2 to 4 real screenshots or GIFs here once you have captured them from the live app with your own API key:
