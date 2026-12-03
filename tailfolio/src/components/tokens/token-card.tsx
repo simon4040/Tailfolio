@@ -4,8 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { ArrowDownRight, ArrowUpRight, Bell, ExternalLink, Star, X } from "lucide-react";
+import { AlertTriangle, ArrowDownRight, ArrowUpRight, Bell, ExternalLink, Star, X } from "lucide-react";
 import { formatAge, formatCompactOrDash, formatTokenPrice } from "@/lib/format";
+import { quickFlags } from "@/lib/risk";
 import { prefetchTokenTerminal } from "@/lib/terminal-prefetch";
 import type { RadarToken } from "@/lib/types";
 
@@ -59,6 +60,7 @@ export function TokenCard({ token, onAction, watched = false, variant = "radar",
     if (highlight) ref.current?.scrollIntoView({ behavior: "smooth", block: "center" });
   }, [highlight]);
   const warm = () => prefetchTokenTerminal(token);
+  const flags = quickFlags(token);
   const change = token.change24h;
   const up = (change ?? 0) >= 0;
   const heat = token.liquidityUsd > 0 ? token.volume24h / token.liquidityUsd : null;
@@ -127,6 +129,16 @@ export function TokenCard({ token, onAction, watched = false, variant = "radar",
         <Stat label="Market cap" value={formatCompactOrDash(token.marketCapUsd)} />
         <Stat label="Age" value={formatAge(token.createdAt)} />
       </dl>
+
+      {flags.length > 0 && (
+        <ul className="relative mt-3.5 flex flex-wrap gap-1.5" aria-label="Warnings">
+          {flags.map((f) => (
+            <li key={f} className="inline-flex items-center gap-1 rounded-full bg-amber-300/10 px-2 py-0.5 text-[11px] font-medium text-amber-300">
+              <AlertTriangle className="size-3" /> {f}
+            </li>
+          ))}
+        </ul>
+      )}
 
       {/* Volume / liquidity "heat": a quick read on unusual activity */}
       {heat != null && (

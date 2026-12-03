@@ -30,6 +30,7 @@ Many wallet apps only price well-known tokens, so the rest of your wallet shows 
 - **Portfolio**: connect any Solana wallet (or preview any address, read-only) to see SPL and Token-2022 balances, including tokenized stocks, priced live. Total value, 24h change, allocation chart, 7D/30D performance, search, sorting and a shareable image card.
 - **Long Tail Radar**: Trending, New pools and Top volume feeds with filters for market cap, volume, liquidity, age and 24h change, plus a dedicated long-tail mode. Auto-refreshes every 60 seconds.
 - **Token page and terminal**: for every Solana token, a candlestick or line chart with volume (1m to 1d), infinite history scroll, a pool selector, buy/sell pressure and activity stats, a live trades feed with filters, and a list of pools. Your chart settings and chosen pool are remembered.
+- **Risk check**: every Solana token page opens with a plain-language verdict (lower, medium or high risk) built from liquidity, token age, trading activity, buyers vs sellers, holder concentration, creator controls (mint and freeze authority), the honeypot flag and the GeckoTerminal score, each explained in one sentence. Radar cards warn about thin liquidity, brand-new pools and hype volume, and the assistant can run the same check on request. It never says a token is safe.
 - **Watchlist and price alerts**: save tokens with one tap (with Undo), see live prices, and set above or below alerts with in-app and browser notifications.
 - **AI assistant**: ask about your portfolio, the Radar or any token. Answers come from live CoinGecko tool results, say when no live data was used, and admit when there is not enough data.
 - **Shareable**: portfolio share image and social preview cards for X and Telegram.
@@ -45,7 +46,7 @@ CoinGecko data is the core of the product: every price, chart, ranking, pool and
 | `/onchain/networks/solana/tokens/multi/{mints}` | Token names and logos, live watchlist refresh |
 | `/onchain/networks/solana/trending_pools`, `/new_pools`, `/pools` | Radar feeds: Trending, New pools, Top volume |
 | `/onchain/search/pools` | Token search (Radar and assistant) |
-| `/onchain/networks/solana/tokens/{mint}`, `/info`, `/pools` | Token page stats, description, pool list and per-window activity |
+| `/onchain/networks/solana/tokens/{mint}`, `/info`, `/pools` | Token page stats, description, pool list and per-window activity, plus the risk check (holders, creator controls, honeypot flag, GeckoTerminal score) |
 | `/onchain/networks/solana/pools/{pool}/ohlcv/{timeframe}` | Terminal candles, portfolio performance history |
 | `/onchain/networks/solana/pools/{pool}/trades` | Live trades feed |
 | `/coins/{id}`, `/coins/markets`, `/coins/{id}/market_chart` | Token pages by CoinGecko id, market comparisons, history for established coins |

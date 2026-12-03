@@ -1,6 +1,7 @@
 import "server-only";
 import { ageInHours } from "@/lib/format";
-import { getMarketCoins, getRadarTokens, searchTokens } from "@/lib/coingecko";
+import { getMarketCoins, getRadarTokens, getTokenRiskInput, searchTokens } from "@/lib/coingecko";
+import { computeRisk } from "@/lib/risk";
 import { getPortfolio } from "@/lib/portfolio";
 import { FEEDS, type RadarToken } from "@/lib/types";
 
@@ -55,6 +56,17 @@ export const TOOLS = [
       type: "object",
       properties: { ids: { type: "array", items: { type: "string" }, maxItems: 6 } },
       required: ["ids"],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "get_token_risk",
+    description:
+      "Risk check for a Solana token by mint address: overall level (low, medium, high) plus plain-language checks on liquidity, age, trading activity, buyers vs sellers, holder concentration, creator controls (mint/freeze authority), honeypot flag and GeckoTerminal score. Use for any safety, scam or 'is it risky' question. If you only know a name or symbol, call search_token first to get the mint.",
+    input_schema: {
+      type: "object",
+      properties: { mint: { type: "string", description: "Solana token mint address" } },
+      required: ["mint"],
       additionalProperties: false,
     },
   },
@@ -135,6 +147,20 @@ export async function runTool(name: string, input: Record<string, unknown>, ctx:
       const ids = Array.isArray(input.ids) ? input.ids.filter((i): i is string => typeof i === "string").slice(0, 6) : [];
       if (ids.length === 0) return { error: "No ids" };
       return { coins: await getMarketCoins(ids) };
+    }
+
+    case "get_token_risk": {
+      const mint = typeof input.mint === "string" ? input.mint.trim() : "";
+      if (!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(mint)) return { error: "A valid Solana mint address is required. Use search_token to find it." };
+      const report = computeRisk(await getTokenRiskInput(mint));
+      return {
+        mint,
+        level: report.level,
+        headline: report.headline,
+        summary: report.summary,
+        signals_available: `${report.known} of ${report.total}`,
+        checks: report.checks.map((c) => ({ check: c.label, status: c.status, detail: c.detail })),
+      };
     }
 
     default:

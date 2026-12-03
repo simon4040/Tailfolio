@@ -13,6 +13,7 @@ import {
   type Trade,
   type TxnWindow,
 } from "@/lib/types";
+import type { RiskInput } from "@/lib/risk";
 
 const BASE = process.env.COINGECKO_API_BASE ?? "https://pro-api.coingecko.com/api/v3";
 const HEADER = process.env.COINGECKO_API_HEADER ?? "x-cg-pro-api-key";
@@ -651,4 +652,63 @@ export async function getTokenPools(mint: string): Promise<PoolSummary[]> {
       txns: Object.fromEntries(POOL_WINDOWS.map((w) => [w, txn(w)])) as PoolSummary["txns"],
     };
   });
+}
+
+/* ---------------------------------------------------------------------------
+ * Token risk signals
+ * ------------------------------------------------------------------------- */
+
+interface TokenInfoResponse {
+  data: {
+    attributes: {
+      gt_score?: number | null;
+      gt_verified?: boolean | null;
+      holders?: { count?: number | null; distribution_percentage?: Record<string, string | null> } | null;
+      mint_authority?: string | null;
+      freeze_authority?: string | null;
+      is_honeypot?: string | null;
+      is_nsfw?: boolean | null;
+      developer_holding_percentage?: string | null;
+      launchpad_details?: { completed?: boolean | null } | null;
+    };
+  };
+}
+
+/**
+ * Gathers the signals behind the risk check. These are the same upstream URLs the token page and terminal
+ * already request, so most of this resolves from the Next fetch cache instead of new API calls.
+ */
+export async function getTokenRiskInput(mint: string): Promise<RiskInput> {
+  const [tok, info, pools] = await Promise.allSettled([
+    getOnchainToken(mint),
+    cg<TokenInfoResponse>(`/onchain/networks/solana/tokens/${mint}/info`, 3600),
+    getTokenPools(mint),
+  ]);
+  if (tok.status === "rejected" && info.status === "rejected" && pools.status === "rejected") throw tok.reason;
+
+  const a = tok.status === "fulfilled" ? tok.value.a : null;
+  const i = info.status === "fulfilled" ? info.value.data.attributes : null;
+  const list = pools.status === "fulfilled" ? pools.value : [];
+
+  const txns = list.map((p) => p.txns.h24).filter((t): t is TxnWindow => t != null);
+  const created = list.map((p) => (p.createdAt ? Date.parse(p.createdAt) : NaN)).filter(Number.isFinite);
+  const earliest = created.length ? new Date(Math.min(...created)).toISOString() : (tok.status === "fulfilled" ? (tok.value.pool?.pool_created_at ?? null) : null);
+
+  return {
+    liquidityUsd: a ? num(a.total_reserve_in_usd) : null,
+    volume24hUsd: a ? num(a.volume_usd?.h24) : null,
+    poolCreatedAt: earliest,
+    buys24h: txns.length ? txns.reduce((s, t) => s + t.buys, 0) : null,
+    sells24h: txns.length ? txns.reduce((s, t) => s + t.sells, 0) : null,
+    gtScore: asNum(i?.gt_score),
+    gtVerified: i?.gt_verified ?? null,
+    holdersCount: asNum(i?.holders?.count),
+    top10Pct: asNum(i?.holders?.distribution_percentage?.top_10),
+    mintAuthority: i?.mint_authority ?? null,
+    freezeAuthority: i?.freeze_authority ?? null,
+    isHoneypot: i?.is_honeypot ?? null,
+    devHoldingPct: asNum(i?.developer_holding_percentage),
+    isNsfw: i?.is_nsfw ?? null,
+    launchpadCompleted: i?.launchpad_details ? (i.launchpad_details.completed ?? null) : null,
+  };
 }

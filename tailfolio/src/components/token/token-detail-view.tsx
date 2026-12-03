@@ -7,6 +7,7 @@ import { ArrowRight, Bell, Check, ExternalLink, Share2, Star } from "lucide-reac
 import { SetAlertDialog } from "@/components/alerts/set-alert-dialog";
 import { TokenTerminal } from "@/components/terminal/terminal";
 import { BackLink } from "@/components/token/back-link";
+import { RiskCard } from "@/components/token/risk-card";
 import { ChangePill, TokenLogo } from "@/components/tokens/token-card";
 import { TokenPriceChart } from "@/components/token/token-price-chart";
 import { formatCompactNumber, formatCompactOrDash, formatTokenPrice } from "@/lib/format";
@@ -175,6 +176,8 @@ export function TokenDetailView({ token }: { token: TokenDetail }) {
           )}
         </AnimatePresence>
       </section>
+
+      {token.mint && <RiskCard mint={token.mint} />}
 
       {token.mint ? (
         <TokenTerminal mint={token.mint} initialPool={token.poolAddress} onPrice={setLivePrice} fallback={<TokenPriceChart charts={token.charts} />} />

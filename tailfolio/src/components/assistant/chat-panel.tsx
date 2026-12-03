@@ -16,13 +16,14 @@ const PORTFOLIO_PROMPTS = [
 ];
 const DISCOVER_PROMPTS = ["Show trending long-tail tokens under $5M market cap", "Which new pools already have real liquidity?"];
 const COMPARE_PROMPTS = ["Compare SOL with BONK and JUP"];
-const TOKEN_PROMPTS = ["What stands out about this token?", "Is this token’s liquidity healthy?"];
+const TOKEN_PROMPTS = ["Is this token risky?", "What stands out about this token?"];
 
 const TOOL_LABELS: Record<string, string> = {
   get_portfolio: "Your portfolio",
   get_radar: "Radar",
   search_token: "Token search",
   get_market_coins: "Market data",
+  get_token_risk: "Risk check",
 };
 
 /** Tiny renderer for the subset of markdown the assistant is asked to use: paragraphs, "- " bullets, **bold**. */
