@@ -82,3 +82,39 @@ export function useApi<T>(url: string | null, { refreshMs = 0 }: { refreshMs?: n
   const entry = url ? cache.get(url) : undefined;
   return { data: entry?.data as T | undefined, updatedAt: entry?.at ?? null, error, fetching, refresh };
 }
+
+const failed = new Set<string>();
+
+/**
+ * Fetches several URLs in parallel through the same shared cache. Results appear as they arrive,
+ * and one failing URL never blocks the others. `get` returns undefined until a URL has loaded.
+ */
+export function useApiMany<T>(urls: string[]) {
+  const [, bump] = useReducer((n: number) => n + 1, 0);
+  const key = urls.join("\n");
+
+  useEffect(() => {
+    let alive = true;
+    for (const url of key ? key.split("\n") : []) {
+      if (cache.has(url)) continue;
+      failed.delete(url);
+      request(url)
+        .then((data) => {
+          cache.set(url, { data, at: Date.now() });
+          if (cache.size > MAX_ENTRIES) cache.delete(cache.keys().next().value as string);
+        })
+        .catch(() => failed.add(url))
+        .finally(() => {
+          if (alive) bump();
+        });
+    }
+    return () => {
+      alive = false;
+    };
+  }, [key]);
+
+  return {
+    get: (url: string) => cache.get(url)?.data as T | undefined,
+    pending: urls.filter((u) => !cache.has(u) && !failed.has(u)).length,
+  };
+}

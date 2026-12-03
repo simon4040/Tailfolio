@@ -5,13 +5,15 @@ import Image from "next/image";
 import { useWallet } from "@solana/wallet-adapter-react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Cell, Pie, PieChart, ResponsiveContainer } from "recharts";
-import { ArrowDownRight, ArrowUpRight, ArrowRight, Eye, Radar, RefreshCw, Search, Share2, ShieldCheck, Sparkles, Star, Zap } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, ArrowRight, Coins, Eye, Landmark, Radar, RefreshCw, Search, Share2, ShieldCheck, Sparkles, Star, Zap } from "lucide-react";
 import { WalletButton } from "@/components/wallet-button";
 import Link from "next/link";
 import { formatAmount, formatClock, formatPct, formatPrice, formatUsd, shortAddress } from "@/lib/format";
-import type { Holding, PortfolioResponse, RadarToken } from "@/lib/types"; // RadarToken: watchlist snapshots
+import type { Holding, PortfolioResponse, RadarToken, StockToken } from "@/lib/types"; // RadarToken: watchlist snapshots
+import { useApi } from "@/lib/use-api";
 import { useWatchlist } from "@/lib/use-watchlist";
 import { ShareDialog } from "@/components/share/share-dialog";
+import { HealthCard } from "./health-card";
 import { PerformanceChart } from "./performance-chart";
 import { usePortfolio } from "./use-portfolio";
 
@@ -25,6 +27,10 @@ export function PortfolioView() {
   const [preview, setPreview] = useState<string | null>(null);
   const address = publicKey?.toBase58() ?? preview;
   const { data, error, loading, retry } = usePortfolio(address);
+  // Tokenized stocks are identified by mint. This loads in the background and only adds labels,
+  // so the portfolio never waits for it.
+  const stocksApi = useApi<{ stocks: StockToken[] }>(address ? "/api/stocks" : null);
+  const stockMints = useMemo(() => new Set((stocksApi.data?.stocks ?? []).map((s) => s.mint)), [stocksApi.data]);
 
   if (!address) return <ConnectHero onPreview={setPreview} />;
 
@@ -35,8 +41,9 @@ export function PortfolioView() {
   else
     body = (
       <>
-        <Summary data={data} />
-        <HoldingsList holdings={data.holdings} total={data.totalUsd} />
+        <Summary data={data} stockMints={stockMints} />
+        <HealthCard holdings={data.holdings} totalUsd={data.totalUsd} change24hPct={data.change24hPct} change24hUsd={data.change24hUsd} stockMints={stockMints} />
+        <HoldingsList holdings={data.holdings} total={data.totalUsd} stockMints={stockMints} />
       </>
     );
 
@@ -76,8 +83,10 @@ function Change({ pct, className = "" }: { pct: number | null; className?: strin
   );
 }
 
-function Summary({ data }: { data: PortfolioResponse }) {
+function Summary({ data, stockMints }: { data: PortfolioResponse; stockMints: Set<string> }) {
   const [shareOpen, setShareOpen] = useState(false);
+  const stockUsd = useMemo(() => data.holdings.filter((h) => stockMints.has(h.mint)).reduce((sum, h) => sum + h.valueUsd, 0), [data.holdings, stockMints]);
+  const stockPct = data.totalUsd > 0 ? (stockUsd / data.totalUsd) * 100 : 0;
   const slices = useMemo(() => {
     const top = data.holdings.slice(0, 5).map((h, i) => ({ name: h.symbol, value: h.valueUsd, color: COLORS[i] ?? OTHER }));
     const rest = data.holdings.slice(5).reduce((s, h) => s + h.valueUsd, 0);
@@ -102,6 +111,12 @@ function Summary({ data }: { data: PortfolioResponse }) {
               {formatUsd(Math.abs(data.change24hUsd))} today
             </span>
           </div>
+          {stockUsd > 0 && (
+            <p className="mt-3 inline-flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted tabular-nums">
+              <span className="inline-flex items-center gap-1.5"><Coins className="size-3.5" /> Crypto {formatUsd(data.totalUsd - stockUsd)} ({(100 - stockPct).toFixed(0)}%)</span>
+              <span className="inline-flex items-center gap-1.5 text-sky-300"><Landmark className="size-3.5" /> Stocks {formatUsd(stockUsd)} ({stockPct.toFixed(0)}%)</span>
+            </p>
+          )}
         </div>
         <div className="mt-6">
           <PerformanceChart address={data.address} />
@@ -114,16 +129,16 @@ function Summary({ data }: { data: PortfolioResponse }) {
           <ResponsiveContainer width="100%" height="100%">
             <PieChart>
               <Pie data={slices} dataKey="value" innerRadius="68%" outerRadius="100%" paddingAngle={2} stroke="none" cornerRadius={6}>
-                {slices.map((s) => (
-                  <Cell key={s.name} fill={s.color} />
+                {slices.map((s, i) => (
+                  <Cell key={`${s.name}-${i}`} fill={s.color} />
                 ))}
               </Pie>
             </PieChart>
           </ResponsiveContainer>
         </div>
         <ul className="mt-3 grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs">
-          {slices.map((s) => (
-            <li key={s.name} className="flex items-center justify-between gap-2">
+          {slices.map((s, i) => (
+            <li key={`${s.name}-${i}`} className="flex items-center justify-between gap-2">
               <span className="flex items-center gap-1.5 truncate">
                 <span className="size-2 rounded-full" style={{ background: s.color }} />
                 {s.name}
@@ -141,21 +156,49 @@ function Summary({ data }: { data: PortfolioResponse }) {
 
 type SortKey = "value" | "change";
 
-function HoldingsList({ holdings, total }: { holdings: Holding[]; total: number }) {
+type Segment = "all" | "crypto" | "stocks";
+
+function HoldingsList({ holdings, total, stockMints }: { holdings: Holding[]; total: number; stockMints: Set<string> }) {
   const [query, setQuery] = useState("");
+  const [segment, setSegment] = useState<Segment>("all");
   const [sort, setSort] = useState<SortKey>("value");
   const { has, toggle } = useWatchlist();
 
   const rows = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const filtered = q ? holdings.filter((h) => h.symbol.toLowerCase().includes(q) || h.name.toLowerCase().includes(q)) : holdings;
+    const inSegment = holdings.filter((h) => segment === "all" || (segment === "stocks") === stockMints.has(h.mint));
+    const filtered = q ? inSegment.filter((h) => h.symbol.toLowerCase().includes(q) || h.name.toLowerCase().includes(q)) : inSegment;
     return [...filtered].sort((a, b) => (sort === "value" ? b.valueUsd - a.valueUsd : (b.change24h ?? -Infinity) - (a.change24h ?? -Infinity)));
-  }, [holdings, query, sort]);
+  }, [holdings, query, sort, segment, stockMints]);
+
+  const stockCount = holdings.filter((h) => stockMints.has(h.mint)).length;
+  // The filter only appears when the wallet actually holds tokenized stocks.
+  const segments: { id: Segment; label: string; count: number }[] = [
+    { id: "all", label: "All", count: holdings.length },
+    { id: "crypto", label: "Crypto", count: holdings.length - stockCount },
+    { id: "stocks", label: "Stocks", count: stockCount },
+  ];
 
   return (
     <section className="rounded-3xl border border-border bg-surface/80 backdrop-blur">
       <div className="flex flex-col gap-3 border-b border-border p-4 sm:flex-row sm:items-center sm:justify-between">
-        <h2 className="font-medium">Assets <span className="ml-1 text-muted">{holdings.length}</span></h2>
+        {stockCount > 0 ? (
+          <div role="tablist" aria-label="Asset type" className="inline-flex self-start rounded-xl border border-border p-0.5 text-sm">
+            {segments.map((sg) => (
+              <button
+                key={sg.id}
+                role="tab"
+                aria-selected={segment === sg.id}
+                onClick={() => setSegment(sg.id)}
+                className={`min-h-9 rounded-[10px] px-3 font-medium transition active:scale-95 ${segment === sg.id ? "bg-fg text-bg" : "text-muted hover:text-fg"}`}
+              >
+                {sg.label} <span className={segment === sg.id ? "opacity-70" : "opacity-60"}>{sg.count}</span>
+              </button>
+            ))}
+          </div>
+        ) : (
+          <h2 className="font-medium">Assets <span className="ml-1 text-muted">{holdings.length}</span></h2>
+        )}
         <div className="flex gap-2">
           <label className="flex h-9 flex-1 items-center gap-2 rounded-xl border border-border px-3 text-sm sm:w-56">
             <Search className="size-4 text-muted" />
@@ -177,7 +220,10 @@ function HoldingsList({ holdings, total }: { holdings: Holding[]; total: number 
             <motion.li key={h.mint} layout initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="flex items-center gap-3 px-4 py-3.5">
               <TokenIcon holding={h} />
               <div className="min-w-0 flex-1">
-                <p className="truncate font-medium">{h.symbol}</p>
+                <p className="flex items-center gap-2 font-medium">
+                  <span className="truncate">{h.symbol}</span>
+                  {stockMints.has(h.mint) && <span className="shrink-0 rounded-md bg-sky-400/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-sky-300">Stock</span>}
+                </p>
                 <p className="truncate text-xs text-muted tabular-nums">
                   {formatAmount(h.amount)} · {formatPrice(h.priceUsd)}
                 </p>
@@ -198,8 +244,18 @@ function HoldingsList({ holdings, total }: { holdings: Holding[]; total: number 
             </motion.li>
           ))}
         </AnimatePresence>
-        {rows.length === 0 && <li className="px-4 py-10 text-center text-sm text-muted">No tokens match “{query}”</li>}
+        {rows.length === 0 && (
+          <li className="px-4 py-10 text-center text-sm text-muted">
+            {query ? `No tokens match “${query}”` : segment === "stocks" ? "No tokenized stocks in this wallet." : "Nothing to show here."}
+          </li>
+        )}
       </ul>
+      {stockCount === 0 && (
+        <Link href="/radar?feed=stocks" className="flex min-h-12 items-center justify-between gap-3 border-t border-border px-4 py-3 text-sm text-muted transition hover:text-fg">
+          <span className="inline-flex items-center gap-2"><Landmark className="size-4" /> Tokenized stocks held here show up automatically. Browse stocks.</span>
+          <ArrowRight className="size-4 shrink-0" />
+        </Link>
+      )}
     </section>
   );
 }

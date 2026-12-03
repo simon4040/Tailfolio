@@ -2,19 +2,16 @@
 
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { BarChart3, Flame, Landmark, Sparkles } from "lucide-react";
+import { BarChart3, Flame, Sparkles } from "lucide-react";
 import type { Feed } from "@/lib/types";
 
-export type RadarTab = Feed | "stocks";
-
-const TABS: { id: RadarTab; label: string; icon: typeof Flame }[] = [
+const TABS: { id: Feed; label: string; icon: typeof Flame }[] = [
   { id: "trending", label: "Trending", icon: Flame },
   { id: "new", label: "New pools", icon: Sparkles },
   { id: "volume", label: "Top volume", icon: BarChart3 },
-  { id: "stocks", label: "Stocks", icon: Landmark },
 ];
 
-export function FeedTabs({ active }: { active: RadarTab }) {
+export function FeedTabs({ active }: { active: Feed }) {
   return (
     <div className="-mx-4 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:overflow-visible sm:px-0">
       <div role="tablist" className="inline-flex rounded-2xl border border-border bg-surface/70 p-1 backdrop-blur">

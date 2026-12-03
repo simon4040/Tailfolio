@@ -3,7 +3,8 @@ import type { Metadata } from "next";
 import { CoinGeckoError, getRadarTokens, getTokenizedStocks } from "@/lib/coingecko";
 import { FEEDS, type Feed } from "@/lib/types";
 import { RadarHero } from "@/components/radar/radar-hero";
-import { FeedTabs, type RadarTab } from "@/components/radar/feed-tabs";
+import { FeedTabs } from "@/components/radar/feed-tabs";
+import { MarketSwitch } from "@/components/radar/market-switch";
 import { StocksClient } from "@/components/radar/stocks-client";
 import { RadarClient } from "@/components/radar/radar-client";
 import { RadarError, RadarSkeleton } from "@/components/radar/radar-states";
@@ -14,23 +15,25 @@ const isFeed = (v: string | undefined): v is Feed => !!v && (FEEDS as readonly s
 
 export default async function RadarPage({ searchParams }: { searchParams: Promise<{ feed?: string }> }) {
   const { feed: raw } = await searchParams;
-  const feed: RadarTab = raw === "stocks" ? "stocks" : isFeed(raw) ? raw : "trending";
+  const stocks = raw === "stocks";
+  const feed: Feed = isFeed(raw) ? raw : "trending";
 
   return (
     <div className="space-y-5">
       <RadarHero />
-      <FeedTabs active={feed} />
-      {/* key → tab switches show the skeleton while the new feed streams in */}
-      <Suspense key={feed} fallback={<RadarSkeleton />}>
-        <RadarFeed feed={feed} />
+      <MarketSwitch market={stocks ? "stocks" : "crypto"} />
+      {!stocks && <FeedTabs active={feed} />}
+      {/* key: switching feeds or markets shows the skeleton while the new data streams in */}
+      <Suspense key={stocks ? "stocks" : feed} fallback={<RadarSkeleton />}>
+        <RadarFeed feed={feed} stocks={stocks} />
       </Suspense>
     </div>
   );
 }
 
-async function RadarFeed({ feed }: { feed: RadarTab }) {
+async function RadarFeed({ feed, stocks }: { feed: Feed; stocks: boolean }) {
   try {
-    if (feed === "stocks") return <StocksClient stocks={await getTokenizedStocks()} updatedAt={Date.now()} />;
+    if (stocks) return <StocksClient stocks={await getTokenizedStocks()} updatedAt={Date.now()} />;
     const tokens = await getRadarTokens(feed);
     return <RadarClient key={feed} tokens={tokens} updatedAt={Date.now()} />;
   } catch (e) {
