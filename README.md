@@ -12,14 +12,10 @@ Built for the **CoinGecko API x Superteam "Long Tail" hackathon**, Consumer Apps
 | Demo video (max 3 min) | _add your YouTube, Loom or X link before submitting_ |
 | X post | _https://x.com/simnojie/status/2128440216595931363?a=f3kYMFApvQSLGvceRsc&s=20_ |
 
-<!--
-Add 2 to 4 real screenshots or GIFs here once you have captured them from the live app with your own API key:
-
 ![Portfolio](tailfolio/docs/screenshots/portfolio.png)
 ![Long Tail Radar](tailfolio/docs/screenshots/radar.png)
 ![Token terminal](tailfolio/docs/screenshots/terminal.png)
 ![AI assistant](tailfolio/docs/screenshots/assistant.png)
--->
 
 ## Why Tailfolio
 
