@@ -110,7 +110,7 @@ export function GET(req: NextRequest) {
         {/* footer */}
         <div style={{ display: "flex", justifyContent: "space-between", fontSize: 22, color: "#8b8b95" }}>
           <div style={{ display: "flex" }}>Every token you hold. Every token worth finding.</div>
-          <div style={{ display: "flex" }}>Powered by CoinGecko</div>
+          <div style={{ display: "flex" }}>Powered by CoinGecko API</div>
         </div>
       </div>
     ),

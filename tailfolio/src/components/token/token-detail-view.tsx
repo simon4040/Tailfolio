@@ -200,7 +200,6 @@ export function TokenDetailView({ token }: { token: TokenDetail }) {
 
       <SetAlertDialog token={alertFor} onClose={() => setAlertFor(null)} />
 
-      <p className="pt-1 text-center text-xs text-muted">Powered by CoinGecko</p>
     </div>
   );
 }

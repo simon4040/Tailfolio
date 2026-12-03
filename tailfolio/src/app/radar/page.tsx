@@ -23,7 +23,6 @@ export default async function RadarPage({ searchParams }: { searchParams: Promis
       <Suspense key={feed} fallback={<RadarSkeleton />}>
         <RadarFeed feed={feed} />
       </Suspense>
-      <p className="pt-2 text-center text-xs text-muted md:hidden">Powered by CoinGecko</p>
     </div>
   );
 }

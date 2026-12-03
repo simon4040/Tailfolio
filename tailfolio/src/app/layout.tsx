@@ -4,6 +4,7 @@ import { Providers } from "@/components/providers";
 import { BottomTabs, TopNav } from "@/components/nav";
 import { AssistantFab } from "@/components/assistant/assistant-fab";
 import { AlertsWatcher } from "@/components/alerts/alerts-watcher";
+import { DataCredit } from "@/components/brand/data-credit";
 import { NavTracker } from "@/components/nav-tracker";
 import { ToastHost } from "@/components/toast-host";
 import "@solana/wallet-adapter-react-ui/styles.css";
@@ -38,9 +39,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <Providers>
           <div className="ambient min-h-dvh">
             <TopNav />
-            <main className="mx-auto max-w-5xl px-4 pb-28 pt-6 md:pb-12 md:pt-10">{children}</main>
-            <footer className="mx-auto hidden max-w-5xl px-4 pb-8 text-xs text-muted md:block">
-              Powered by CoinGecko
+            <main className="mx-auto max-w-5xl px-4 pb-8 pt-6 md:pb-12 md:pt-10">{children}</main>
+            <footer className="mx-auto max-w-5xl space-y-1.5 border-t border-border px-4 pb-[calc(6.5rem+env(safe-area-inset-bottom))] pt-5 md:pb-8">
+              <DataCredit />
+              <p className="text-xs leading-relaxed text-muted">
+                Tailfolio is an independent project, not endorsed by or affiliated with CoinGecko. For information only, not financial advice.
+              </p>
             </footer>
           </div>
           <BottomTabs />

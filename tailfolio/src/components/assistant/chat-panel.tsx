@@ -77,7 +77,11 @@ function Bubble({ m }: { m: ChatMessage }) {
           <Zap className={`size-3 ${m.tools && m.tools.length > 0 ? "text-accent" : "text-muted"}`} />
           {m.tools && m.tools.length > 0 ? (
             <>
-              Based on live CoinGecko data · {m.tools.map((t) => TOOL_LABELS[t] ?? t).join(", ")}
+              Based on live data from{" "}
+              <a href="https://www.coingecko.com/en/api?utm_source=tailfolio&utm_medium=referral" target="_blank" rel="noopener noreferrer" className="font-medium text-fg/80 underline-offset-4 hover:text-fg hover:underline">
+                CoinGecko API
+              </a>{" "}
+              · {m.tools.map((t) => TOOL_LABELS[t] ?? t).join(", ")}
               {m.at ? <span className="tabular-nums"> · {formatClock(m.at)}</span> : null}
             </>
           ) : (

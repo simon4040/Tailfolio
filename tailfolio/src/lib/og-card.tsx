@@ -25,7 +25,7 @@ async function loadFont(family: string, weight: number, text: string) {
 
 export async function renderOgCard(): Promise<ImageResponse> {
   const display = `${HEADLINE_A}${HEADLINE_B}${BRAND}`;
-  const body = CHIPS.join("") + "Solana mainnet · Powered by CoinGecko";
+  const body = CHIPS.join("") + "Solana mainnet · Powered by CoinGecko API";
   const fonts = (await Promise.all([loadFont("Space Grotesk", 700, display), loadFont("Inter", 500, body)])).filter(
     (f): f is NonNullable<typeof f> => f !== null,
   );

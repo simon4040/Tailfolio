@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { BarChart3, CandlestickChart, ChevronDown, LineChart, Maximize2, Minimize2, RefreshCw } from "lucide-react";
+import { DataCredit } from "@/components/brand/data-credit";
 import { CandleChart } from "@/components/terminal/candle-chart";
 import { PoolStats } from "@/components/terminal/pool-stats";
 import { PoolsList } from "@/components/terminal/pools-list";
@@ -217,6 +218,8 @@ export function TokenTerminal({ mint, initialPool, fallback, onPrice }: Props) {
         )}
         {switching && <div className="absolute right-3 top-2 size-2 animate-ping rounded-full bg-emerald-400" aria-hidden />}
       </div>
+
+      <DataCredit className="-mt-1 px-1" />
 
       {/* Live controls */}
       <div className="flex items-center justify-between gap-3">
