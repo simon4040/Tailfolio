@@ -186,7 +186,7 @@ export function ChangePill({ value }: { value: number | null }) {
   );
 }
 
-function WatchButton({ variant, watched, onClick, symbol }: { variant: "radar" | "watchlist"; watched: boolean; onClick: () => void; symbol: string }) {
+export function WatchButton({ variant, watched, onClick, symbol }: { variant: "radar" | "watchlist"; watched: boolean; onClick: () => void; symbol: string }) {
   const isRemove = variant === "watchlist";
   const label = isRemove ? "Remove" : watched ? "Watching" : "Watch";
   return (

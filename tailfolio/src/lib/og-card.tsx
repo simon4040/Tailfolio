@@ -10,7 +10,7 @@ const CHIPS = ["Portfolio", "Long Tail Radar", "Watchlist and alerts", "AI assis
 const BRAND = "Tailfolio";
 
 /** Fetches a Google Font subset (TTF) for the characters we draw. Falls back to the default font on failure. */
-async function loadFont(family: string, weight: number, text: string) {
+export async function loadFont(family: string, weight: number, text: string) {
   try {
     const cssUrl = `https://fonts.googleapis.com/css2?family=${family.replace(/ /g, "+")}:wght@${weight}&text=${encodeURIComponent(text)}`;
     const css = await (await fetch(cssUrl)).text();

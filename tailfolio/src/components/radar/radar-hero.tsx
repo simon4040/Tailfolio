@@ -25,7 +25,7 @@ export function RadarHero() {
         <h1 className="mt-4 text-4xl font-semibold tracking-tight md:text-5xl">
           Long Tail <span className="bg-gradient-to-r from-[#9945ff] to-[#14f195] bg-clip-text text-transparent">Radar</span>
         </h1>
-        <p className="mt-3 text-balance text-muted">Scan new, trending and high-activity Solana tokens before they reach the majors.</p>
+        <p className="mt-3 text-balance text-muted">Scan new, trending and high-activity Solana tokens before they reach the majors, plus tokenized stocks.</p>
       </div>
 
       <div aria-hidden className="pointer-events-none absolute -right-24 top-1/2 size-[340px] -translate-y-1/2 opacity-40 md:right-8 md:size-[300px] md:opacity-100">

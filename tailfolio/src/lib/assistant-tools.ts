@@ -1,6 +1,6 @@
 import "server-only";
 import { ageInHours } from "@/lib/format";
-import { getMarketCoins, getRadarTokens, getTokenRiskInput, searchTokens } from "@/lib/coingecko";
+import { getMarketCoins, getRadarTokens, getTokenizedStocks, getTokenRiskInput, searchTokens } from "@/lib/coingecko";
 import { computeRisk } from "@/lib/risk";
 import { getPortfolio } from "@/lib/portfolio";
 import { FEEDS, type RadarToken } from "@/lib/types";
@@ -56,6 +56,19 @@ export const TOOLS = [
       type: "object",
       properties: { ids: { type: "array", items: { type: "string" }, maxItems: 6 } },
       required: ["ids"],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "get_tokenized_stocks",
+    description:
+      "Tokenized stocks and ETFs that trade on Solana (for example xStocks): price, 24h and 7d change, market cap and volume. Use for questions about stocks, shares, ETFs or real-world assets onchain.",
+    input_schema: {
+      type: "object",
+      properties: {
+        sort_by: { type: "string", enum: ["market_cap", "change_24h", "volume"] },
+        limit: { type: "number", description: "Max results, default 10, max 20" },
+      },
       additionalProperties: false,
     },
   },
@@ -147,6 +160,27 @@ export async function runTool(name: string, input: Record<string, unknown>, ctx:
       const ids = Array.isArray(input.ids) ? input.ids.filter((i): i is string => typeof i === "string").slice(0, 6) : [];
       if (ids.length === 0) return { error: "No ids" };
       return { coins: await getMarketCoins(ids) };
+    }
+
+    case "get_tokenized_stocks": {
+      const limit = Math.min(Math.max(optNum(input.limit) ?? 10, 1), 20);
+      const sort = input.sort_by === "change_24h" ? "change" : input.sort_by === "volume" ? "volume" : "mcap";
+      const stocks = await getTokenizedStocks();
+      const key = (x: (typeof stocks)[number]) => (sort === "change" ? x.change24h : sort === "volume" ? x.volume24hUsd : x.marketCapUsd);
+      const ranked = [...stocks].sort((a, b) => (key(b) ?? -Infinity) - (key(a) ?? -Infinity)).slice(0, limit);
+      return {
+        count: stocks.length,
+        stocks: ranked.map((x) => ({
+          symbol: x.symbol,
+          name: x.name,
+          mint: x.mint,
+          price_usd: x.priceUsd,
+          change_24h_pct: r(x.change24h),
+          change_7d_pct: r(x.change7d),
+          market_cap_usd: x.marketCapUsd == null ? null : Math.round(x.marketCapUsd),
+          volume_24h_usd: x.volume24hUsd == null ? null : Math.round(x.volume24hUsd),
+        })),
+      };
     }
 
     case "get_token_risk": {

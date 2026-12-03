@@ -30,10 +30,11 @@ Many wallet apps only price well-known tokens, so the rest of your wallet shows 
 - **Portfolio**: connect any Solana wallet (or preview any address, read-only) to see SPL and Token-2022 balances, including tokenized stocks, priced live. Total value, 24h change, allocation chart, 7D/30D performance, search, sorting and a shareable image card.
 - **Long Tail Radar**: Trending, New pools and Top volume feeds with filters for market cap, volume, liquidity, age and 24h change, plus a dedicated long-tail mode. Auto-refreshes every 60 seconds.
 - **Token page and terminal**: for every Solana token, a candlestick or line chart with volume (1m to 1d), infinite history scroll, a pool selector, buy/sell pressure and activity stats, a live trades feed with filters, and a list of pools. Your chart settings and chosen pool are remembered.
+- **Tokenized stocks**: a Stocks tab on the Radar lists stocks and ETFs that trade on Solana (such as xStocks) with price, 24h and 7d change, market cap and volume, each opening the full token page with chart, risk check and watchlist.
 - **Risk check**: every Solana token page opens with a plain-language verdict (lower, medium or high risk) built from liquidity, token age, trading activity, buyers vs sellers, holder concentration, creator controls (mint and freeze authority), the honeypot flag and the GeckoTerminal score, each explained in one sentence. Radar cards warn about thin liquidity, brand-new pools and hype volume, and the assistant can run the same check on request. It never says a token is safe.
 - **Watchlist and price alerts**: save tokens with one tap (with Undo), see live prices, and set above or below alerts with in-app and browser notifications.
 - **AI assistant**: ask about your portfolio, the Radar or any token. Answers come from live CoinGecko tool results, say when no live data was used, and admit when there is not enough data.
-- **Shareable**: portfolio share image and social preview cards for X and Telegram.
+- **Shareable**: every token page has its own social preview card (logo, price, 24h change, risk level and a mini chart), so a link posted on X or Telegram shows the live picture. The portfolio also has a share image.
 
 ## How CoinGecko API is used
 
@@ -50,6 +51,7 @@ CoinGecko data is the core of the product: every price, chart, ranking, pool and
 | `/onchain/networks/solana/pools/{pool}/ohlcv/{timeframe}` | Terminal candles, portfolio performance history |
 | `/onchain/networks/solana/pools/{pool}/trades` | Live trades feed |
 | `/coins/{id}`, `/coins/markets`, `/coins/{id}/market_chart` | Token pages by CoinGecko id, market comparisons, history for established coins |
+| `/coins/markets?category=tokenized-stock` (falls back to `xstocks-ecosystem`) and `/coins/{id}` | Tokenized stocks feed: market data plus each token's Solana mint |
 
 ## How Solana is used
 

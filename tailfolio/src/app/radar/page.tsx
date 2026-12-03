@@ -1,9 +1,10 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
-import { CoinGeckoError, getRadarTokens } from "@/lib/coingecko";
+import { CoinGeckoError, getRadarTokens, getTokenizedStocks } from "@/lib/coingecko";
 import { FEEDS, type Feed } from "@/lib/types";
 import { RadarHero } from "@/components/radar/radar-hero";
-import { FeedTabs } from "@/components/radar/feed-tabs";
+import { FeedTabs, type RadarTab } from "@/components/radar/feed-tabs";
+import { StocksClient } from "@/components/radar/stocks-client";
 import { RadarClient } from "@/components/radar/radar-client";
 import { RadarError, RadarSkeleton } from "@/components/radar/radar-states";
 
@@ -13,7 +14,7 @@ const isFeed = (v: string | undefined): v is Feed => !!v && (FEEDS as readonly s
 
 export default async function RadarPage({ searchParams }: { searchParams: Promise<{ feed?: string }> }) {
   const { feed: raw } = await searchParams;
-  const feed: Feed = isFeed(raw) ? raw : "trending";
+  const feed: RadarTab = raw === "stocks" ? "stocks" : isFeed(raw) ? raw : "trending";
 
   return (
     <div className="space-y-5">
@@ -27,8 +28,9 @@ export default async function RadarPage({ searchParams }: { searchParams: Promis
   );
 }
 
-async function RadarFeed({ feed }: { feed: Feed }) {
+async function RadarFeed({ feed }: { feed: RadarTab }) {
   try {
+    if (feed === "stocks") return <StocksClient stocks={await getTokenizedStocks()} updatedAt={Date.now()} />;
     const tokens = await getRadarTokens(feed);
     return <RadarClient key={feed} tokens={tokens} updatedAt={Date.now()} />;
   } catch (e) {

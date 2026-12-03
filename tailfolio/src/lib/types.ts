@@ -160,3 +160,18 @@ export interface PoolSummary {
   change: Record<PoolWindow, number | null>;
   txns: Record<PoolWindow, TxnWindow | null>;
 }
+
+/** A tokenized stock or ETF that trades on Solana (from CoinGecko's tokenized-stock category). */
+export interface StockToken {
+  /** CoinGecko coin id, used for the token page route */
+  id: string;
+  mint: string;
+  symbol: string;
+  name: string;
+  logo: string | null;
+  priceUsd: number;
+  change24h: number | null;
+  change7d: number | null;
+  marketCapUsd: number | null;
+  volume24hUsd: number | null;
+}

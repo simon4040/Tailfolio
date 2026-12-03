@@ -8,6 +8,7 @@ import {
   type PoolSummary,
   type PoolWindow,
   type RadarToken,
+  type StockToken,
   type Timeframe,
   type TokenDetail,
   type Trade,
@@ -711,4 +712,89 @@ export async function getTokenRiskInput(mint: string): Promise<RiskInput> {
     isNsfw: i?.is_nsfw ?? null,
     launchpadCompleted: i?.launchpad_details ? (i.launchpad_details.completed ?? null) : null,
   };
+}
+
+/* ---------------------------------------------------------------------------
+ * Tokenized stocks on Solana
+ * ------------------------------------------------------------------------- */
+
+const STOCK_CATEGORIES = ["tokenized-stock", "xstocks-ecosystem"];
+const STOCK_POOL = 80;
+
+interface StockMarketRow {
+  id: string;
+  symbol: string;
+  name: string;
+  image?: string | null;
+  current_price: number | null;
+  market_cap: number | null;
+  total_volume: number | null;
+  price_change_percentage_24h_in_currency?: number | null;
+  price_change_percentage_7d_in_currency?: number | null;
+}
+
+/** Runs `fn` over `items` with a small concurrency limit so a cold cache does not burst the API. */
+async function mapLimit<T, R>(items: T[], limit: number, fn: (item: T) => Promise<R>): Promise<R[]> {
+  const out: R[] = new Array(items.length);
+  let next = 0;
+  await Promise.all(
+    Array.from({ length: Math.min(limit, items.length) }, async () => {
+      while (next < items.length) {
+        const i = next++;
+        out[i] = await fn(items[i] as T);
+      }
+    }),
+  );
+  return out;
+}
+
+/**
+ * Tokenized stocks and ETFs that have a Solana mint, largest first.
+ * Market data is one category call; the Solana mint of each coin comes from /coins/{id} and is cached for hours.
+ */
+export async function getTokenizedStocks(): Promise<StockToken[]> {
+  let rows: StockMarketRow[] = [];
+  for (const category of STOCK_CATEGORIES) {
+    try {
+      rows = await cg<StockMarketRow[]>(
+        `/coins/markets?vs_currency=usd&category=${category}&order=market_cap_desc&per_page=${STOCK_POOL}&page=1&price_change_percentage=24h,7d`,
+        300,
+      );
+      if (rows.length > 0) break;
+    } catch (e) {
+      if (!(e instanceof CoinGeckoError) || e.status === 429) throw e;
+    }
+  }
+  rows = rows.filter((r) => r.current_price != null && r.current_price > 0);
+
+  const mints = await mapLimit(rows, 8, async (r) => {
+    try {
+      const coin = await cg<{ platforms?: Record<string, string> }>(
+        `/coins/${encodeURIComponent(r.id)}?localization=false&tickers=false&market_data=false&community_data=false&developer_data=false&sparkline=false`,
+        21_600,
+      );
+      return coin.platforms?.solana || null;
+    } catch {
+      return null;
+    }
+  });
+
+  return rows.flatMap((r, i) => {
+    const mint = mints[i];
+    if (!mint || r.current_price == null) return [];
+    return [
+      {
+        id: r.id,
+        mint,
+        symbol: r.symbol.toUpperCase(),
+        name: r.name,
+        logo: image(r.image),
+        priceUsd: r.current_price,
+        change24h: r.price_change_percentage_24h_in_currency ?? null,
+        change7d: r.price_change_percentage_7d_in_currency ?? null,
+        marketCapUsd: r.market_cap,
+        volume24hUsd: r.total_volume,
+      },
+    ];
+  });
 }
