@@ -1,21 +1,55 @@
-# Tailfolio
+<h1 align="center">Tailfolio</h1>
 
-**Every token you hold. Every token worth finding.**
+<p align="center"><b>Every token you hold. Every token worth finding.</b></p>
 
-Tailfolio is a Solana portfolio tracker and discovery app built around CoinGecko data. Connect a wallet (or paste any address) to see every token you hold, from SOL to tokenized stocks, priced live. Then explore the long tail: new, trending and high-activity tokens, with a full in-app terminal for each one.
+<p align="center">
+  <a href="https://tailfolio.vercel.app">Live app</a> ·
+  <a href="https://youtube.com/shorts/KDlXWLbO26s">Demo video</a> ·
+  <a href="https://x.com/simnojie/status/2128440216595931363">X post</a> ·
+  <a href="#how-coingecko-api-is-used">How CoinGecko is used</a> ·
+  <a href="#how-solana-is-used">How Solana is used</a>
+</p>
+
+<p align="center">
+  <img src="tailfolio/docs/screenshots/radar.png" alt="Long Tail Radar with live Solana token cards" width="100%" />
+</p>
+
+<p align="center">
+  <a href="https://youtube.com/shorts/KDlXWLbO26s">▶ <b>Watch the demo video</b></a>
+</p>
+
+<p align="center">
+  <img src="tailfolio/docs/screenshots/token.png" alt="Token page with price, actions and a plain-language risk check" width="100%" />
+</p>
+
+<table>
+  <tr>
+    <td width="40%"><img src="tailfolio/docs/screenshots/terminal.png" alt="In-app candlestick terminal with pool activity" /><br /><sub><b>In-app terminal:</b> candles, volume, pools and live trades, no redirect.</sub></td>
+    <td width="40%"><img src="tailfolio/docs/screenshots/stocks.png" alt="Tokenized stocks feed" /><br /><sub><b>Tokenized stocks:</b> a Crypto | Stocks switch on the Radar.</sub></td>
+    <td width="20%" align="center"><img src="tailfolio/docs/screenshots/portfolio.png" alt="Portfolio on mobile with a connected wallet" /><br /><sub><b>Portfolio on mobile</b></sub></td>
+  </tr>
+  <tr>
+    <td colspan="2"><img src="tailfolio/docs/screenshots/assistant.png" alt="AI assistant with suggested prompts next to the watchlist" /><br /><sub><b>AI assistant and watchlist:</b> answers come from live CoinGecko tool results and say when data is missing.</sub></td>
+    <td width="20%" align="center"><img src="tailfolio/docs/screenshots/mobile-token.png" alt="Mobile token page" /><br /><sub><b>Token page on mobile</b></sub></td>
+  </tr>
+</table>
+
+Tailfolio is a Solana portfolio tracker and discovery app built on CoinGecko data. Connect a wallet (or paste any address) to see every token you hold, from SOL to tokenized stocks, priced live. Then explore the long tail with a Radar of new and trending tokens, a plain-language risk check, and a full in-app trading terminal for each one.
 
 Built for the **CoinGecko API x Superteam "Long Tail" hackathon**, Consumer Apps track.
 
-| | |
-| --- | --- |
-| Live app | _https://tailfolio.vercel.app/_ |
-| Demo video (max 3 min) | _add your YouTube, Loom or X link before submitting_ |
-| X post | _https://x.com/simnojie/status/2128440216595931363?a=f3kYMFApvQSLGvceRsc&s=20_ |
+## Contents
 
-![Portfolio](tailfolio/docs/screenshots/portfolio.png)
-![Long Tail Radar](tailfolio/docs/screenshots/radar.png)
-![Token terminal](tailfolio/docs/screenshots/terminal.png)
-![AI assistant](tailfolio/docs/screenshots/assistant.png)
+- [Why Tailfolio](#why-tailfolio)
+- [Features](#features)
+- [How CoinGecko API is used](#how-coingecko-api-is-used)
+- [How Solana is used](#how-solana-is-used)
+- [Built during the hackathon](#built-during-the-hackathon)
+- [Tech stack](#tech-stack)
+- [Getting started](#getting-started)
+- [Project structure](#project-structure)
+- [Known limitations](#known-limitations)
+- [Data attribution](#data-attribution)
 
 ## Why Tailfolio
 
@@ -23,19 +57,27 @@ Many wallet apps only price well-known tokens, so the rest of your wallet shows 
 
 ## Features
 
-- **Portfolio**: connect any Solana wallet (or preview any address, read-only) to see SPL and Token-2022 balances, including tokenized stocks, priced live. Total value, 24h change, allocation chart, 7D/30D performance, search, sorting and a shareable image card.
-- **Long Tail Radar**: Trending, New pools and Top volume feeds with filters for market cap, volume, liquidity, age and 24h change, plus a dedicated long-tail mode. Auto-refreshes every 60 seconds.
-- **Token page and terminal**: for every Solana token, a candlestick or line chart with volume (1m to 1d), infinite history scroll, a pool selector, buy/sell pressure and activity stats, a live trades feed with filters, and a list of pools. Your chart settings and chosen pool are remembered.
-- **Portfolio health**: a daily snapshot under your balance. It shows a short factual brief, what you hold (core assets, stablecoins, stocks, other tokens), how concentrated you are, today's best and weakest movers, and a risk check on your largest other tokens. Everything comes from your live holdings and CoinGecko data, and an Ask AI button explains it in plain language.
-- **Tokenized stocks**: a Crypto | Stocks switch at the top of the Radar lists stocks and ETFs that trade on Solana (such as xStocks) with price, 24h and 7d change, market cap and volume, each opening the full token page with chart, risk check and watchlist. Stocks held in a connected wallet are labelled on the Portfolio page, with a Crypto | Stocks split and an All/Crypto/Stocks filter.
-- **Risk check**: every Solana token page opens with a plain-language verdict (lower, medium or high risk) built from liquidity, token age, trading activity, buyers vs sellers, holder concentration, creator controls (mint and freeze authority), the honeypot flag and the GeckoTerminal score, each explained in one sentence. Radar cards warn about thin liquidity, brand-new pools and hype volume, and the assistant can run the same check on request. It never says a token is safe.
+**Know what you hold**
+- **Portfolio**: connect any Solana wallet, or preview any address read-only. See SPL and Token-2022 balances (including tokenized stocks) priced live, with total value, 24h change, an allocation chart, 7D and 30D performance, search, sorting and a shareable image card.
+- **Portfolio health**: a collapsible daily snapshot. A short factual brief, what you hold (core assets, stablecoins, stocks, other tokens), how concentrated you are, today's best and weakest movers, and a risk check on your largest other tokens. An Ask AI button explains it in plain language.
+- **Stocks in your wallet**: tokenized stocks you hold are labelled, with a Crypto | Stocks split and an All, Crypto, Stocks filter.
+
+**Find what is next**
+- **Long Tail Radar**: Trending, New pools and Top volume feeds with filters for market cap, volume, liquidity, age and 24h change, plus a dedicated long-tail mode. It refreshes every 60 seconds.
+- **Tokenized stocks**: a Crypto | Stocks switch at the top of Radar lists stocks and ETFs that trade on Solana (such as xStocks) with price, 24h and 7d change, market cap and volume. Each opens the full token page.
 - **Watchlist and price alerts**: save tokens with one tap (with Undo), see live prices, and set above or below alerts with in-app and browser notifications.
-- **AI assistant**: ask about your portfolio, the Radar or any token. Answers come from live CoinGecko tool results, say when no live data was used, and admit when there is not enough data.
+
+**Understand a token before you act**
+- **Risk check**: every Solana token page opens with a plain-language verdict (lower, medium or high risk) built from liquidity, token age, trading activity, buyers vs sellers, holder concentration, creator controls (mint and freeze authority), the honeypot flag and the GeckoTerminal score, each explained in one sentence. Radar cards warn about thin liquidity, brand-new pools and hype volume. It never says a token is safe.
+- **In-app terminal**: a candlestick or line chart with volume (1m to 1d) and infinite history scroll, a pool selector, buy/sell pressure and activity stats, a live trades feed with filters, and a list of pools. Your chart settings and chosen pool are remembered.
+
+**Ask and share**
+- **AI assistant**: ask about your portfolio, the Radar, tokenized stocks or any token. Answers come from live CoinGecko tool results, state whether live data was used, and admit when there is not enough data.
 - **Shareable**: every token page has its own social preview card (logo, price, 24h change, risk level and a mini chart), so a link posted on X or Telegram shows the live picture. The portfolio also has a share image.
 
 ## How CoinGecko API is used
 
-CoinGecko data is the core of the product: every price, chart, ranking, pool and trade in the app comes from it. All requests are made server-side with the Pro API (`x-cg-pro-api-key`) in `tailfolio/src/lib/coingecko.ts`; the API key never reaches the browser. Responses are cached with short revalidation windows, and rate limits (HTTP 429) are surfaced as friendly retry messages.
+CoinGecko data is the core of the product: every price, chart, ranking, pool and trade in the app comes from it. All requests are made server-side with the Pro API (`x-cg-pro-api-key`) in `tailfolio/src/lib/coingecko.ts`, so the API key never reaches the browser. Responses are cached with short revalidation windows, and rate limits (HTTP 429) are surfaced as friendly retry messages.
 
 | Endpoint | Used for |
 | --- | --- |
@@ -61,9 +103,7 @@ CoinGecko data is the core of the product: every price, chart, ranking, pool and
 
 Tailfolio was built during the hackathon window (1 to 15 December 2026). The repository history starts on 2 December 2026, and every feature listed above was built in this window.
 
-## AI assistant
-
-The assistant uses Google Gemini with function calling over the same CoinGecko-backed tools the app uses (portfolio, Radar, token search, market data). It is instructed to answer only from tool results, to say so plainly when data is missing, and never to give buy or sell instructions. Each answer shows whether live CoinGecko data was used.
+The AI assistant uses Google Gemini with function calling over the same CoinGecko-backed tools the app uses (portfolio, Radar, token search, market data, tokenized stocks, token risk). It is instructed to answer only from tool results, to say so plainly when data is missing, and never to give buy or sell instructions.
 
 ## Tech stack
 
@@ -103,11 +143,12 @@ Import the repository into Vercel, set **Root Directory** to `tailfolio`, add th
 
 ```
 tailfolio/
+  docs/screenshots/   screenshots used in this README
   src/
-    app/          routes: portfolio (/), radar, watchlist, assistant, token/[id]
-      api/        portfolio, tokens, chat, share, terminal (ohlcv, trades, pools)
-    components/   portfolio, radar, token, terminal, watchlist, tokens, alerts, share, assistant, brand
-    lib/          coingecko.ts (server-only API client), portfolio, assistant-tools, hooks and stores
+    app/              routes: portfolio (/), radar, watchlist, assistant, token/[id]
+      api/            portfolio, tokens, stocks, risk, chat, share, terminal (ohlcv, trades, pools)
+    components/       portfolio, radar, token, terminal, watchlist, tokens, alerts, share, assistant, brand
+    lib/              coingecko.ts (server-only API client), portfolio, risk, assistant-tools, hooks and stores
 ```
 
 ## Known limitations
@@ -116,6 +157,7 @@ tailfolio/
 - Watchlist, alerts, chart settings and chat history live in the browser. Alerts only fire while a tab is open.
 - The chat rate limiter is in-memory per server instance. Use Upstash or Redis for multi-instance deployments.
 - Trades cover roughly the last 24 hours, and the terminal uses polling (a few seconds) rather than a live stream.
+- The risk check uses public onchain signals and cannot catch every scam. A lower risk read is not a safe one.
 
 ## Data attribution
 

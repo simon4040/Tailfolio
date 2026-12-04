@@ -124,7 +124,7 @@ function Summary({ data, stockMints }: { data: PortfolioResponse; stockMints: Se
         <p className="mt-4 text-xs text-muted tabular-nums">Updated {formatClock(data.updatedAt)} · refreshes every 30s while this tab is open</p>
       </div>
 
-      <div className="relative rounded-3xl border border-border bg-surface/80 p-4 backdrop-blur">
+      <div className="relative flex flex-col justify-center rounded-3xl border border-border bg-surface/80 p-4 backdrop-blur">
         <div className="h-44">
           <ResponsiveContainer width="100%" height="100%">
             <PieChart>

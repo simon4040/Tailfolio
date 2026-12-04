@@ -1,8 +1,9 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { ArrowRight, HeartPulse, ShieldAlert, ShieldCheck, ShieldQuestion, Sparkles, TrendingDown, TrendingUp } from "lucide-react";
+import { AnimatePresence, motion } from "framer-motion";
+import { ArrowRight, ChevronDown, HeartPulse, ShieldAlert, ShieldCheck, ShieldQuestion, Sparkles, TrendingDown, TrendingUp } from "lucide-react";
 import { formatPct, formatUsd } from "@/lib/format";
 import { analyze, buildBrief, overallStatus, SEGMENT_COLOR, SEGMENT_LABEL, SEGMENT_SHORT, tallyRisk, type OverallStatus } from "@/lib/portfolio-health";
 import type { RiskLevel, RiskReport } from "@/lib/risk";
@@ -23,6 +24,34 @@ const RISK_UI: Record<RiskLevel, { label: string; cls: string; Icon: typeof Shie
   unknown: { label: "Not enough data", cls: "bg-border text-muted", Icon: ShieldQuestion },
 };
 
+// Collapsed by default so the card never pushes the holdings list down. The choice is remembered.
+const OPEN_KEY = "tailfolio:health:open";
+const openListeners = new Set<() => void>();
+function readOpen() {
+  try {
+    return localStorage.getItem(OPEN_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+function subscribeOpen(cb: () => void) {
+  openListeners.add(cb);
+  const onStorage = (e: StorageEvent) => e.key === OPEN_KEY && cb();
+  window.addEventListener("storage", onStorage);
+  return () => {
+    openListeners.delete(cb);
+    window.removeEventListener("storage", onStorage);
+  };
+}
+function writeOpen(v: boolean) {
+  try {
+    localStorage.setItem(OPEN_KEY, v ? "1" : "0");
+  } catch {
+    /* storage unavailable */
+  }
+  openListeners.forEach((f) => f());
+}
+
 interface Props {
   holdings: Holding[];
   totalUsd: number;
@@ -33,6 +62,7 @@ interface Props {
 
 export function HealthCard({ holdings, totalUsd, change24hPct, change24hUsd, stockMints }: Props) {
   const { setOpen, send } = useAssistant();
+  const expanded = useSyncExternalStore(subscribeOpen, readOpen, () => false);
   const a = useMemo(() => analyze(holdings, totalUsd, stockMints), [holdings, totalUsd, stockMints]);
 
   const urls = a.riskCandidates.map((h) => `/api/risk?mint=${h.mint}`);
@@ -48,26 +78,53 @@ export function HealthCard({ holdings, totalUsd, change24hPct, change24hUsd, sto
     void send("Explain my portfolio health in plain language and what I should keep an eye on.");
   };
 
-  return (
-    <section className="rounded-3xl border border-border bg-surface/80 p-5 backdrop-blur sm:p-6" aria-label="Portfolio health">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5">
-          <span className="grid size-9 place-items-center rounded-xl bg-gradient-to-br from-[#9945ff]/30 to-[#14f195]/30">
-            <HeartPulse className="size-4.5" />
-          </span>
-          <div>
-            <h2 className="text-base font-semibold tracking-tight">Portfolio health</h2>
-            <p className="text-xs text-muted">Your daily snapshot</p>
-          </div>
-        </div>
-        <span className={`inline-flex h-8 items-center rounded-full border px-3 text-xs font-semibold ${STATUS_STYLE[status.level]}`}>{status.label}</span>
-      </div>
+  const topLine = a.top ? `${a.top.pct.toFixed(0)}% in ${a.top.symbol}` : "No holdings";
+  const riskLine = a.riskCandidates.length === 0 ? "nothing to risk-check" : tally ? (tally.flagged.length > 0 ? `${tally.flagged.length} of ${tally.checked} flagged` : "no risk flags") : "checking risk";
 
-      <div className="mt-4 space-y-1.5 text-[15px] leading-relaxed text-pretty">
-        {brief.map((line) => (
-          <p key={line}>{line}</p>
-        ))}
-      </div>
+  return (
+    <section className="rounded-3xl border border-border bg-surface/80 backdrop-blur" aria-label="Portfolio health">
+      <button
+        type="button"
+        onClick={() => writeOpen(!expanded)}
+        aria-expanded={expanded}
+        aria-controls="portfolio-health-body"
+        className="flex min-h-16 w-full items-center gap-3 rounded-3xl p-4 text-left transition hover:bg-border/30 active:scale-[0.995] sm:px-6"
+      >
+        <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-[#9945ff]/30 to-[#14f195]/30">
+          <HeartPulse className="size-4.5" />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+            <span className="text-base font-semibold tracking-tight">Portfolio health</span>
+            <span className={`inline-flex h-6 items-center rounded-full border px-2.5 text-xs font-semibold ${STATUS_STYLE[status.level]}`}>{status.label}</span>
+          </span>
+          <span className="mt-0.5 block truncate text-xs text-muted">
+            {expanded ? "Your daily snapshot" : `${topLine} · ${riskLine}`}
+          </span>
+        </span>
+        <span className="flex shrink-0 items-center gap-1 text-xs font-medium text-muted">
+          <span className="hidden sm:inline">{expanded ? "Hide" : "Show details"}</span>
+          <ChevronDown className={`size-5 transition-transform duration-200 ${expanded ? "rotate-180" : ""}`} />
+        </span>
+      </button>
+
+      <AnimatePresence initial={false}>
+        {expanded && (
+          <motion.div
+            id="portfolio-health-body"
+            key="body"
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: "auto", opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: 0.22, ease: "easeOut" }}
+            className="overflow-hidden"
+          >
+            <div className="px-4 pb-5 sm:px-6 sm:pb-6">
+              <div className="space-y-1.5 border-t border-border pt-4 text-[15px] leading-relaxed text-pretty">
+                {brief.map((line) => (
+                  <p key={line}>{line}</p>
+                ))}
+              </div>
 
       <div className="mt-5 grid gap-3 md:grid-cols-2">
         <Tile title="What you hold">
@@ -161,6 +218,10 @@ export function HealthCard({ holdings, totalUsd, change24hPct, change24hUsd, sto
           <ArrowRight className="size-4" />
         </button>
       </div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </section>
   );
 }

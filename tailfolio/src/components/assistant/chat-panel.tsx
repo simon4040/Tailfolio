@@ -143,7 +143,9 @@ export function ChatPanel({ onClose }: { onClose?: () => void }) {
   const endRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+    // Only follow the conversation once it exists, so the suggested prompts stay visible from the top.
+    if (messages.length === 0 && !loading && !error) return;
+    endRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }, [messages, loading, error]);
 
   const submit = () => {
