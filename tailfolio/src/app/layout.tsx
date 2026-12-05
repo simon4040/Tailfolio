@@ -38,7 +38,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en" suppressHydrationWarning className={`${inter.variable} ${brand.variable}`}>
       <body className="min-h-dvh antialiased">
         <Providers>
-          <div className="ambient min-h-dvh">
+          <div className="relative min-h-dvh">
+            <div className="app-bg" aria-hidden />
             <TopNav />
             <main className="mx-auto max-w-5xl px-4 pb-8 pt-6 md:pb-12 md:pt-10">{children}</main>
             <footer className="mx-auto max-w-5xl space-y-3 border-t border-border px-4 pb-[calc(6.5rem+env(safe-area-inset-bottom))] pt-5 md:pb-8">

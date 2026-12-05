@@ -35,11 +35,39 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* Soft ambient glow behind the app */
-.ambient {
+/* App-wide background: soft color glows that drift very slowly, plus a faint dot grid that fades out. Quiet by design. */
+.app-bg {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+.app-bg::before {
+  content: "";
+  position: absolute;
+  inset: -15%;
   background:
-    radial-gradient(60% 40% at 20% 0%, rgba(153, 69, 255, 0.14), transparent 70%),
-    radial-gradient(50% 35% at 85% 5%, rgba(20, 241, 149, 0.10), transparent 70%);
+    radial-gradient(45% 32% at 14% 6%, rgba(153, 69, 255, 0.17), transparent 70%),
+    radial-gradient(38% 30% at 92% 10%, rgba(20, 241, 149, 0.11), transparent 70%),
+    radial-gradient(50% 36% at 72% 98%, rgba(56, 189, 248, 0.08), transparent 70%),
+    radial-gradient(40% 30% at 6% 86%, rgba(153, 69, 255, 0.07), transparent 70%);
+  animation: bg-drift 36s ease-in-out infinite alternate;
+  will-change: transform;
+}
+.app-bg::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.075) 1px, transparent 1.2px);
+  background-size: 28px 28px;
+  -webkit-mask-image: radial-gradient(75% 60% at 50% 0%, #000 0%, transparent 78%);
+  mask-image: radial-gradient(75% 60% at 50% 0%, #000 0%, transparent 78%);
+  opacity: 0.55;
+}
+@keyframes bg-drift {
+  from { transform: translate3d(-2%, -1%, 0) scale(1); }
+  to { transform: translate3d(2%, 2%, 0) scale(1.08); }
 }
 
 /* Wallet button restyle */
@@ -73,6 +101,18 @@ body {
 }
 .trade-new { animation: trade-flash 1.6s ease-out; }
 
+/* Line that draws itself in, used by the market carousel sparkline */
+.spark-draw {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: spark-draw 1.3s 0.2s ease-out forwards;
+}
+@keyframes spark-draw {
+  to { stroke-dashoffset: 0; }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .spark-draw { animation: none; stroke-dashoffset: 0; }
+  .app-bg::before { animation: none; }
   .trade-new { animation: none; }
 }

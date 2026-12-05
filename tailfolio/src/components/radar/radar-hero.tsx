@@ -14,7 +14,7 @@ export function RadarHero() {
   const reduce = useReducedMotion();
   return (
     <section className="relative overflow-hidden rounded-3xl border border-border bg-surface/70 p-6 backdrop-blur md:p-10">
-      <div className="relative z-10 max-w-md">
+      <div className="relative z-10 max-w-none sm:max-w-md">
         <span className="inline-flex items-center gap-2 rounded-full border border-border px-3 py-1 text-[11px] text-muted">
           <span className="relative flex size-1.5">
             <span className="absolute inline-flex size-full animate-ping rounded-full bg-accent opacity-75" />
@@ -25,7 +25,7 @@ export function RadarHero() {
         <h1 className="mt-4 text-4xl font-semibold tracking-tight md:text-5xl">
           Long Tail <span className="bg-gradient-to-r from-[#9945ff] to-[#14f195] bg-clip-text text-transparent">Radar</span>
         </h1>
-        <p className="mt-3 text-balance text-muted">Scan new, trending and high-activity Solana tokens before they reach the majors, plus tokenized stocks.</p>
+        <p className="mt-3 text-pretty text-muted">Scan new, trending and high-activity Solana tokens before they reach the majors, plus tokenized stocks.</p>
       </div>
 
       <div aria-hidden className="pointer-events-none absolute -right-24 top-1/2 size-[340px] -translate-y-1/2 opacity-40 md:right-8 md:size-[300px] md:opacity-100">

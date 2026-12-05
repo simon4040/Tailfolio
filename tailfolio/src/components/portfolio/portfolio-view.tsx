@@ -13,6 +13,7 @@ import type { Holding, PortfolioResponse, PreIpoAsset, RadarToken, StockToken } 
 import { useApi } from "@/lib/use-api";
 import { useWatchlist } from "@/lib/use-watchlist";
 import { ShareDialog } from "@/components/share/share-dialog";
+import { MarketCarousel } from "@/components/home/market-carousel";
 import { HealthCard } from "./health-card";
 import { PerformanceChart } from "./performance-chart";
 import { usePortfolio } from "./use-portfolio";
@@ -295,7 +296,7 @@ function ConnectHero({ onPreview }: { onPreview: (address: string) => void }) {
         <br />
         <span className="bg-gradient-to-r from-[#a45cff] via-[#5f8bff] to-[#14f195] bg-clip-text text-transparent">Every token worth finding.</span>
       </h1>
-      <p className="mt-5 max-w-md text-balance text-muted">
+      <p className="mt-5 w-full max-w-none text-pretty text-muted sm:max-w-md">
         Connect a wallet to track your Solana portfolio, from SOL to tokenized stocks, and discover what’s moving beyond the top 100. Priced live by CoinGecko.
       </p>
 
@@ -308,7 +309,12 @@ function ConnectHero({ onPreview }: { onPreview: (address: string) => void }) {
         </Link>
       </div>
 
-      <form onSubmit={submit} className="mt-8 w-full max-w-md">
+      <div className="mt-10 w-full max-w-md">
+        <p className="mb-3 text-xs font-medium uppercase tracking-[0.18em] text-muted">Explore the markets</p>
+        <MarketCarousel />
+      </div>
+
+      <form onSubmit={submit} className="mt-6 w-full max-w-md">
         <p className="mb-2 text-xs text-muted">No wallet handy? Preview any address.</p>
         <div className={`flex h-12 items-center gap-2 rounded-xl border bg-surface/60 pl-4 pr-1.5 transition-colors focus-within:border-fg/30 ${invalid ? "border-rose-400/50" : "border-border"}`}>
           <input
