@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { ArrowRight, Radar, RefreshCw, Star, Wallet } from "lucide-react";
+import { ArrowRight, GitCompareArrows, Radar, RefreshCw, Star, Wallet } from "lucide-react";
 import { consumeWatchHighlight, useWatchlist } from "@/lib/use-watchlist";
 import type { RadarToken } from "@/lib/types";
 import { useAlerts } from "@/lib/use-alerts";
@@ -77,9 +77,19 @@ export function WatchlistView() {
           <h1 className="text-3xl font-semibold tracking-tight md:text-4xl">Watchlist</h1>
           <p className="mt-1 text-sm text-muted">{ready ? (items.length === 0 ? "Track tokens with live price, volume and liquidity." : `${items.length} saved ${items.length === 1 ? "token" : "tokens"} · live prices`) : "\u00A0"}</p>
         </div>
-        <Link href="/radar" className="inline-flex h-10 shrink-0 items-center gap-2 rounded-xl border border-border px-3 text-sm transition hover:bg-border active:scale-95">
-          <Radar className="size-4" /> Find more
-        </Link>
+        <div className="flex shrink-0 gap-2">
+          {items.length >= 2 && (
+            <Link
+              href={`/compare?tokens=${items.slice(0, 4).map((i) => i.mint).join(",")}`}
+              className="inline-flex h-10 items-center gap-2 rounded-xl border border-border px-3 text-sm transition hover:bg-border active:scale-95"
+            >
+              <GitCompareArrows className="size-4" /> Compare
+            </Link>
+          )}
+          <Link href="/radar" className="inline-flex h-10 items-center gap-2 rounded-xl border border-border px-3 text-sm transition hover:bg-border active:scale-95">
+            <Radar className="size-4" /> Find more
+          </Link>
+        </div>
       </header>
 
       {error && items.length > 0 && (

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowRight, Bot, Clock, CornerDownLeft, Landmark, Radar, Search, Star, X } from "lucide-react";
+import { ArrowRight, Bot, Clock, CornerDownLeft, GitCompareArrows, Landmark, Radar, Search, Star, X } from "lucide-react";
 import { TokenLogo } from "@/components/tokens/token-card";
 import { formatCompactUsd, formatPct, formatTokenPrice } from "@/lib/format";
 import { quickFlags } from "@/lib/risk";
@@ -11,6 +11,18 @@ import type { RadarToken, StockToken } from "@/lib/types";
 import { prefetchApi, useApi } from "@/lib/use-api";
 
 export const OPEN_SEARCH_EVENT = "tailfolio:open-search";
+
+/** A token chosen from the palette in "pick" mode (used by the comparison page). */
+export interface PickedToken {
+  mint: string;
+  symbol: string;
+  name: string;
+  logo: string | null;
+}
+/** Dispatch this event with a `pick` handler to reuse the palette as a token picker instead of a navigator. */
+export function openTokenPicker(onPick: (t: PickedToken) => void, title = "Add a token") {
+  window.dispatchEvent(new CustomEvent(OPEN_SEARCH_EVENT, { detail: { onPick, title } }));
+}
 
 const MINT_RE = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 const RECENT_KEY = "tailfolio:search:recent";
@@ -27,6 +39,8 @@ interface Entry {
   sub: string;
   flags: string[];
   kind: "token" | "stock" | "mint";
+  /** Solana mint, when known (needed to pick a token for comparison) */
+  mint?: string;
 }
 
 interface Recent {
@@ -39,6 +53,7 @@ interface Recent {
 const SHORTCUTS = [
   { href: "/radar", label: "Long Tail Radar", hint: "New, trending and high-volume tokens", icon: Radar },
   { href: "/radar?feed=stocks", label: "Tokenized stocks", hint: "Stocks and ETFs on Solana", icon: Landmark },
+  { href: "/compare", label: "Compare tokens", hint: "Side-by-side performance and risk", icon: GitCompareArrows },
   { href: "/watchlist", label: "Watchlist", hint: "Your saved tokens and alerts", icon: Star },
   { href: "/assistant", label: "AI assistant", hint: "Ask about your portfolio or any token", icon: Bot },
 ] as const;
@@ -72,6 +87,7 @@ const tokenEntry = (t: RadarToken): Entry => ({
   sub: t.liquidityUsd > 0 ? `${formatCompactUsd(t.liquidityUsd)} liquidity` : "Solana token",
   flags: quickFlags(t),
   kind: "token",
+  mint: t.mint,
 });
 
 const stockEntry = (s: StockToken): Entry => ({
@@ -85,11 +101,13 @@ const stockEntry = (s: StockToken): Entry => ({
   sub: s.marketCapUsd ? `${formatCompactUsd(s.marketCapUsd)} market cap` : "Tokenized stock",
   flags: [],
   kind: "stock",
+  mint: s.mint,
 });
 
 export function SearchPalette() {
   const router = useRouter();
   const [open, setOpen] = useState(false);
+  const [pickMode, setPickMode] = useState<{ title: string; onPick: (t: PickedToken) => void } | null>(null);
   const [query, setQuery] = useState("");
   const [debounced, setDebounced] = useState("");
   const [active, setActive] = useState(0);
@@ -106,15 +124,21 @@ export function SearchPalette() {
       const typing = !!target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable);
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
+        setPickMode(null);
         setOpen((v) => !v);
       } else if (e.key === "/" && !typing && !e.metaKey && !e.ctrlKey) {
         e.preventDefault();
+        setPickMode(null);
         setOpen(true);
       } else if (e.key === "Escape") {
         setOpen(false);
       }
     };
-    const onOpen = () => setOpen(true);
+    const onOpen = (e: Event) => {
+      const d = (e as CustomEvent<{ onPick?: (t: PickedToken) => void; title?: string } | null>).detail;
+      setPickMode(d?.onPick ? { title: d.title ?? "Add a token", onPick: d.onPick } : null);
+      setOpen(true);
+    };
     window.addEventListener("keydown", onKey);
     window.addEventListener(OPEN_SEARCH_EVENT, onOpen);
     return () => {
@@ -159,18 +183,18 @@ export function SearchPalette() {
     const tokens = (search.data?.tokens ?? []).map(tokenEntry);
     const list = [...stocks, ...tokens];
     if (MINT_RE.test(debounced) && !tokens.some((t) => t.href === `/token/${debounced}`)) {
-      list.push({ key: `m:${debounced}`, href: `/token/${debounced}`, symbol: "Open by address", name: debounced, logo: null, priceUsd: null, change24h: null, sub: "Solana mint", flags: [], kind: "mint" });
+      list.push({ key: `m:${debounced}`, href: `/token/${debounced}`, symbol: "Open by address", name: debounced, logo: null, priceUsd: null, change24h: null, sub: "Solana mint", flags: [], kind: "mint", mint: debounced });
     }
     return list;
   }, [debounced, searching, search.data, stocksApi.data]);
 
   // Idle list: recents first, then shortcuts. Everything is one keyboard-navigable list.
   const idleItems = useMemo(
-    () => [
+    () => pickMode ? [] : [
       ...recent.map((r) => ({ key: `r:${r.href}`, href: r.href, recent: r })),
       ...SHORTCUTS.map((s) => ({ key: `n:${s.href}`, href: s.href, shortcut: s })),
     ],
-    [recent],
+    [recent, pickMode],
   );
   const total = searching ? entries.length : idleItems.length;
 
@@ -184,7 +208,15 @@ export function SearchPalette() {
     close();
     router.push(href);
   };
-  const goEntry = (e: Entry) => go(e.href, e.kind === "mint" ? undefined : { href: e.href, symbol: e.symbol, name: e.name, logo: e.logo });
+  const goEntry = (e: Entry) => {
+    if (pickMode) {
+      if (!e.mint) return;
+      pickMode.onPick({ mint: e.mint, symbol: e.symbol, name: e.name, logo: e.logo });
+      close();
+      return;
+    }
+    go(e.href, e.kind === "mint" ? undefined : { href: e.href, symbol: e.symbol, name: e.name, logo: e.logo });
+  };
 
   const onInputKey = (e: React.KeyboardEvent) => {
     if (e.key === "ArrowDown") {
@@ -237,7 +269,7 @@ export function SearchPalette() {
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 onKeyDown={onInputKey}
-                placeholder="Search any Solana token, stock or paste a mint"
+                placeholder={pickMode ? "Add a token to compare" : "Search any Solana token, stock or paste a mint"}
                 aria-label="Search tokens"
                 autoComplete="off"
                 autoCorrect="off"
@@ -251,7 +283,12 @@ export function SearchPalette() {
             </div>
 
             <ul ref={listRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-2" role="listbox">
-              {!searching && (
+              {!searching && pickMode && (
+                <li className="px-3 py-8 text-center text-sm text-muted" role="presentation">
+                  {pickMode.title}. Type a name, ticker or paste a mint address.
+                </li>
+              )}
+              {!searching && !pickMode && (
                 <>
                   {recent.length > 0 && <SectionLabel icon={Clock}>Recent</SectionLabel>}
                   {recent.map((r, i) => (

@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowRight, Bell, Check, ExternalLink, Share2, Star } from "lucide-react";
+import { ArrowRight, Bell, Check, ExternalLink, GitCompareArrows, Share2, Star } from "lucide-react";
 import { SetAlertDialog } from "@/components/alerts/set-alert-dialog";
 import { TokenTerminal } from "@/components/terminal/terminal";
 import { BackLink } from "@/components/token/back-link";
@@ -152,6 +152,15 @@ export function TokenDetailView({ token }: { token: TokenDetail }) {
             {copied ? <Check className="size-4 text-emerald-400" /> : <Share2 className="size-4" />}
             {copied ? "Link copied" : "Share"}
           </button>
+          {token.mint && (
+            <Link
+              href={`/compare?tokens=${token.mint}`}
+              className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl border border-border px-4 text-sm transition hover:bg-border active:scale-95 sm:flex-none"
+            >
+              <GitCompareArrows className="size-4" />
+              Compare
+            </Link>
+          )}
           {token.geckoTerminalUrl && (
             <a
               href={token.geckoTerminalUrl}
