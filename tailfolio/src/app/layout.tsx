@@ -4,6 +4,7 @@ import { Providers } from "@/components/providers";
 import { BottomTabs, TopNav } from "@/components/nav";
 import { AssistantFab } from "@/components/assistant/assistant-fab";
 import { AlertsWatcher } from "@/components/alerts/alerts-watcher";
+import { SearchPalette } from "@/components/search/search-palette";
 import { DataCredit } from "@/components/brand/data-credit";
 import { NavTracker } from "@/components/nav-tracker";
 import { ToastHost } from "@/components/toast-host";
@@ -51,6 +52,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <AssistantFab />
           <AlertsWatcher />
           <ToastHost />
+          <SearchPalette />
           <NavTracker />
         </Providers>
       </body>

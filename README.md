@@ -63,7 +63,8 @@ Many wallet apps only price well-known tokens, so the rest of your wallet shows 
 - **Stocks in your wallet**: tokenized stocks you hold are labelled, with a Crypto | Stocks split and an All, Crypto, Stocks filter.
 
 **Find what is next**
-- **Long Tail Radar**: Trending, New pools and Top volume feeds with filters for market cap, volume, liquidity, age and 24h change, plus a dedicated long-tail mode. It refreshes every 60 seconds.
+- **Long Tail Radar**: Trending, New pools and Top volume feeds with filters for market cap, volume, liquidity, age and 24h change, plus a dedicated long-tail mode, and one-tap Quick picks (Deeper liquidity, Fresh with liquidity, Momentum, Big volume). It refreshes every 60 seconds.
+- **Search anywhere**: press Ctrl/Cmd+K (or `/`, or tap the search button) to find any Solana token or tokenized stock by name, ticker or mint address, with recent searches and full keyboard navigation.
 - **Tokenized stocks**: a Crypto | Stocks switch at the top of Radar lists stocks and ETFs that trade on Solana (such as xStocks) with price, 24h and 7d change, market cap and volume. Each opens the full token page.
 - **Watchlist and price alerts**: save tokens with one tap (with Undo), see live prices, and set above or below alerts with in-app and browser notifications.
 

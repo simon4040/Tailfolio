@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { ArrowDown, ArrowUp, ChevronDown, Search, SearchX, X } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronDown, Search, SearchX, Sparkles, X } from "lucide-react";
 import { ageInHours, formatCompactUsd, formatPct } from "@/lib/format";
 import type { RadarToken } from "@/lib/types";
 import { useWatchlist } from "@/lib/use-watchlist";
@@ -67,6 +67,21 @@ interface Filters {
 }
 const DEFAULTS: Filters = { q: "", longTail: true, mcap: 0, volume: 0, liquidity: 0, age: 0, change: 0 };
 
+/* One-tap presets in plain language. Indexes point into the option lists above. */
+interface Preset {
+  id: string;
+  label: string;
+  hint: string;
+  patch: Partial<Filters>;
+  sort: SortKey;
+}
+const PRESETS: Preset[] = [
+  { id: "deep", label: "Deeper liquidity", hint: "Over $250K liquidity and $100K volume, easier to trade in and out", patch: { liquidity: 3, volume: 2 }, sort: "liquidity" },
+  { id: "fresh", label: "Fresh with liquidity", hint: "Under 24 hours old but already over $50K liquidity", patch: { age: 2, liquidity: 2 }, sort: "newest" },
+  { id: "momentum", label: "Momentum", hint: "Up over 10% today with real volume and liquidity", patch: { change: 2, volume: 2, liquidity: 2 }, sort: "change" },
+  { id: "volume", label: "Big volume", hint: "Over $1M traded in 24 hours", patch: { volume: 3 }, sort: "volume" },
+];
+
 export function RadarClient({ tokens, updatedAt }: { tokens: RadarToken[]; updatedAt: number }) {
   const [f, setF] = useState<Filters>(DEFAULTS);
   const [sort, setSort] = useState<SortKey>("rank");
@@ -74,6 +89,17 @@ export function RadarClient({ tokens, updatedAt }: { tokens: RadarToken[]; updat
   const { has, toggle } = useWatchlist();
 
   const set = <K extends keyof Filters>(key: K, value: Filters[K]) => setF((prev) => ({ ...prev, [key]: value }));
+  const presetActive = (p: Preset) => sort === p.sort && JSON.stringify(f) === JSON.stringify({ ...DEFAULTS, ...p.patch });
+  const applyPreset = (p: Preset) => {
+    if (presetActive(p)) {
+      setF(DEFAULTS);
+      setSort("rank");
+    } else {
+      setF({ ...DEFAULTS, ...p.patch });
+      setSort(p.sort);
+      setDesc(true);
+    }
+  };
   const dirty = JSON.stringify(f) !== JSON.stringify(DEFAULTS) || sort !== "rank";
 
   const list = useMemo(() => {
@@ -121,7 +147,33 @@ export function RadarClient({ tokens, updatedAt }: { tokens: RadarToken[]; updat
 
       {/* Controls */}
       <div className="space-y-3 rounded-3xl border border-border bg-surface/70 p-3 backdrop-blur sm:p-4">
-        <div className="flex gap-2">
+        <div>
+          <p className="mb-2 flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wider text-muted">
+            <Sparkles className="size-3.5 text-accent" />
+            Quick picks
+          </p>
+          <div className="-mx-3 flex gap-2 overflow-x-auto px-3 pb-1 sm:mx-0 sm:flex-wrap sm:px-0 [scrollbar-width:none]">
+            {PRESETS.map((p) => {
+              const on = presetActive(p);
+              return (
+                <button
+                  key={p.id}
+                  onClick={() => applyPreset(p)}
+                  aria-pressed={on}
+                  title={p.hint}
+                  className={`inline-flex h-10 shrink-0 items-center rounded-xl border px-3.5 text-sm font-medium transition active:scale-95 ${
+                    on ? "border-accent/50 bg-accent/15 text-fg" : "border-border text-muted hover:border-accent/30 hover:text-fg"
+                  }`}
+                >
+                  {p.label}
+                </button>
+              );
+            })}
+          </div>
+          {PRESETS.find(presetActive) && <p className="mt-1.5 text-xs text-muted">{PRESETS.find(presetActive)?.hint}</p>}
+        </div>
+
+        <div className="flex gap-2 border-t border-border pt-3">
           <label className="flex h-10 flex-1 items-center gap-2 rounded-xl border border-border px-3 text-sm">
             <Search className="size-4 text-muted" />
             <input value={f.q} onChange={(e) => set("q", e.target.value)} placeholder="Search symbol, name or mint" className="w-full bg-transparent outline-none placeholder:text-muted" />
