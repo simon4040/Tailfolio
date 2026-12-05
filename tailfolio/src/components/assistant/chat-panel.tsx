@@ -18,6 +18,7 @@ const DISCOVER_PROMPTS = [
   "Show trending long-tail tokens under $5M market cap",
   "Which new pools already have real liquidity?",
   "Which tokenized stocks moved the most today?",
+  "Which OpenAI tokens exist on Solana, and which issuer has the most liquidity?",
 ];
 const COMPARE_PROMPTS = ["Compare SOL with BONK and JUP"];
 const TOKEN_PROMPTS = ["Is this token risky?", "What stands out about this token?"];
@@ -29,6 +30,7 @@ const TOOL_LABELS: Record<string, string> = {
   get_market_coins: "Market data",
   get_token_risk: "Risk check",
   get_tokenized_stocks: "Tokenized stocks",
+  get_pre_ipo_assets: "Pre-IPO tokens",
 };
 
 /** Tiny renderer for the subset of markdown the assistant is asked to use: paragraphs, "- " bullets, **bold**. */

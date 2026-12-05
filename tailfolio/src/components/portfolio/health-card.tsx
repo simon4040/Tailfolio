@@ -17,7 +17,7 @@ const STATUS_STYLE: Record<OverallStatus["level"], string> = {
   high: "border-rose-400/30 bg-rose-400/10 text-rose-300",
 };
 
-const RISK_UI: Record<RiskLevel, { label: string; cls: string; Icon: typeof ShieldCheck }> = {
+export const RISK_UI: Record<RiskLevel, { label: string; cls: string; Icon: typeof ShieldCheck }> = {
   low: { label: "Lower risk", cls: "bg-emerald-400/10 text-emerald-300", Icon: ShieldCheck },
   medium: { label: "Medium risk", cls: "bg-amber-300/10 text-amber-300", Icon: ShieldAlert },
   high: { label: "High risk", cls: "bg-rose-400/10 text-rose-300", Icon: ShieldAlert },
@@ -175,7 +175,7 @@ export function HealthCard({ holdings, totalUsd, change24hPct, change24hUsd, sto
 
         <Tile title="Risk check on your other tokens">
           {a.riskCandidates.length === 0 ? (
-            <p className="text-sm text-muted">You hold only core assets, stablecoins and stocks (or very small amounts), so there is nothing to check here.</p>
+            <p className="text-sm text-muted">You hold only core assets, stablecoins and real-world assets (or very small amounts), so there is nothing to check here.</p>
           ) : (
             <ul className="space-y-1.5">
               {a.riskCandidates.map((h, i) => {

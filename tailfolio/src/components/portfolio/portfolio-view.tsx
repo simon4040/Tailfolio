@@ -9,7 +9,7 @@ import { ArrowDownRight, ArrowUpRight, ArrowRight, Coins, Eye, Landmark, Radar, 
 import { WalletButton } from "@/components/wallet-button";
 import Link from "next/link";
 import { formatAmount, formatClock, formatPct, formatPrice, formatUsd, shortAddress } from "@/lib/format";
-import type { Holding, PortfolioResponse, RadarToken, StockToken } from "@/lib/types"; // RadarToken: watchlist snapshots
+import type { Holding, PortfolioResponse, PreIpoAsset, RadarToken, StockToken } from "@/lib/types"; // RadarToken: watchlist snapshots
 import { useApi } from "@/lib/use-api";
 import { useWatchlist } from "@/lib/use-watchlist";
 import { ShareDialog } from "@/components/share/share-dialog";
@@ -30,7 +30,10 @@ export function PortfolioView() {
   // Tokenized stocks are identified by mint. This loads in the background and only adds labels,
   // so the portfolio never waits for it.
   const stocksApi = useApi<{ stocks: StockToken[] }>(address ? "/api/stocks" : null);
-  const stockMints = useMemo(() => new Set((stocksApi.data?.stocks ?? []).map((s) => s.mint)), [stocksApi.data]);
+  const preIpoApi = useApi<{ assets: PreIpoAsset[] }>(address ? "/api/preipo" : null);
+  const preIpoMints = useMemo(() => new Set((preIpoApi.data?.assets ?? []).flatMap((a) => a.mints)), [preIpoApi.data]);
+  // "Real-world assets" = tokenized stocks, ETFs and pre-IPO tokens.
+  const stockMints = useMemo(() => new Set([...(stocksApi.data?.stocks ?? []).map((s) => s.mint), ...preIpoMints]), [stocksApi.data, preIpoMints]);
 
   if (!address) return <ConnectHero onPreview={setPreview} />;
 
@@ -43,7 +46,7 @@ export function PortfolioView() {
       <>
         <Summary data={data} stockMints={stockMints} />
         <HealthCard holdings={data.holdings} totalUsd={data.totalUsd} change24hPct={data.change24hPct} change24hUsd={data.change24hUsd} stockMints={stockMints} />
-        <HoldingsList holdings={data.holdings} total={data.totalUsd} stockMints={stockMints} />
+        <HoldingsList holdings={data.holdings} total={data.totalUsd} stockMints={stockMints} preIpoMints={preIpoMints} />
       </>
     );
 
@@ -114,7 +117,7 @@ function Summary({ data, stockMints }: { data: PortfolioResponse; stockMints: Se
           {stockUsd > 0 && (
             <p className="mt-3 inline-flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted tabular-nums">
               <span className="inline-flex items-center gap-1.5"><Coins className="size-3.5" /> Crypto {formatUsd(data.totalUsd - stockUsd)} ({(100 - stockPct).toFixed(0)}%)</span>
-              <span className="inline-flex items-center gap-1.5 text-sky-300"><Landmark className="size-3.5" /> Stocks {formatUsd(stockUsd)} ({stockPct.toFixed(0)}%)</span>
+              <span className="inline-flex items-center gap-1.5 text-sky-300"><Landmark className="size-3.5" /> Real-world {formatUsd(stockUsd)} ({stockPct.toFixed(0)}%)</span>
             </p>
           )}
         </div>
@@ -158,7 +161,7 @@ type SortKey = "value" | "change";
 
 type Segment = "all" | "crypto" | "stocks";
 
-function HoldingsList({ holdings, total, stockMints }: { holdings: Holding[]; total: number; stockMints: Set<string> }) {
+function HoldingsList({ holdings, total, stockMints, preIpoMints }: { holdings: Holding[]; total: number; stockMints: Set<string>; preIpoMints: Set<string> }) {
   const [query, setQuery] = useState("");
   const [segment, setSegment] = useState<Segment>("all");
   const [sort, setSort] = useState<SortKey>("value");
@@ -176,7 +179,7 @@ function HoldingsList({ holdings, total, stockMints }: { holdings: Holding[]; to
   const segments: { id: Segment; label: string; count: number }[] = [
     { id: "all", label: "All", count: holdings.length },
     { id: "crypto", label: "Crypto", count: holdings.length - stockCount },
-    { id: "stocks", label: "Stocks", count: stockCount },
+    { id: "stocks", label: "Real-world", count: stockCount },
   ];
 
   return (
@@ -222,7 +225,7 @@ function HoldingsList({ holdings, total, stockMints }: { holdings: Holding[]; to
               <div className="min-w-0 flex-1">
                 <p className="flex items-center gap-2 font-medium">
                   <span className="truncate">{h.symbol}</span>
-                  {stockMints.has(h.mint) && <span className="shrink-0 rounded-md bg-sky-400/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-sky-300">Stock</span>}
+                  {stockMints.has(h.mint) && <span className="shrink-0 rounded-md bg-sky-400/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-sky-300">{preIpoMints.has(h.mint) ? "Pre-IPO" : "Stock"}</span>}
                 </p>
                 <p className="truncate text-xs text-muted tabular-nums">
                   {formatAmount(h.amount)} · {formatPrice(h.priceUsd)}
@@ -246,13 +249,13 @@ function HoldingsList({ holdings, total, stockMints }: { holdings: Holding[]; to
         </AnimatePresence>
         {rows.length === 0 && (
           <li className="px-4 py-10 text-center text-sm text-muted">
-            {query ? `No tokens match “${query}”` : segment === "stocks" ? "No tokenized stocks in this wallet." : "Nothing to show here."}
+            {query ? `No tokens match “${query}”` : segment === "stocks" ? "No tokenized stocks or pre-IPO tokens in this wallet." : "Nothing to show here."}
           </li>
         )}
       </ul>
       {stockCount === 0 && (
         <Link href="/radar?feed=stocks" className="flex min-h-12 items-center justify-between gap-3 border-t border-border px-4 py-3 text-sm text-muted transition hover:text-fg">
-          <span className="inline-flex items-center gap-2"><Landmark className="size-4" /> Tokenized stocks held here show up automatically. Browse stocks.</span>
+          <span className="inline-flex items-center gap-2"><Landmark className="size-4" /> Tokenized stocks and pre-IPO tokens held here show up automatically. Browse stocks.</span>
           <ArrowRight className="size-4 shrink-0" />
         </Link>
       )}

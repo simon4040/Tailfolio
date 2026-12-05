@@ -14,14 +14,14 @@ export type Segment = "core" | "stable" | "stock" | "other";
 export const SEGMENT_LABEL: Record<Segment, string> = {
   core: "Core (SOL, staked SOL, BTC, ETH)",
   stable: "Stablecoins",
-  stock: "Tokenized stocks",
+  stock: "Real-world assets (stocks, ETFs, pre-IPO)",
   other: "Other tokens",
 };
 
 export const SEGMENT_SHORT: Record<Segment, string> = {
   core: "Core assets",
   stable: "Stablecoins",
-  stock: "Stocks",
+  stock: "Real-world assets",
   other: "Other tokens",
 };
 

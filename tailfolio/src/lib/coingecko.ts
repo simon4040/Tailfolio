@@ -7,7 +7,11 @@ import {
   type HistoryPoint,
   type PoolSummary,
   type PoolWindow,
+  type PreIpoAsset,
   type RadarToken,
+  type RwaAsset,
+  type RwaAssetType,
+  type RwaTokenRow,
   type StockToken,
   type Timeframe,
   type TokenDetail,
@@ -797,4 +801,128 @@ export async function getTokenizedStocks(): Promise<StockToken[]> {
       },
     ];
   });
+}
+
+/* ---------- Real-world assets (RWA) ---------- */
+
+interface RwaMarketBlock {
+  current_price?: number | null;
+  market_cap?: number | null;
+  total_volume?: number | null;
+  price_change_percentage_24h?: number | null;
+  price_change_percentage_24h_in_currency?: number | null;
+  price_change_percentage_7d_in_currency?: number | null;
+}
+interface RwaPerpsBlock {
+  volume_24h?: number | null;
+  open_interest_24h?: number | null;
+}
+interface RwaDetailResponse {
+  id: string;
+  symbol: string;
+  name: string;
+  asset_type: string;
+  image?: { large?: string; small?: string; thumb?: string };
+  tokens?: {
+    id: string;
+    symbol: string;
+    name: string;
+    platforms?: Record<string, string>;
+    issuer_details?: { id?: string; name?: string };
+    perps_market_data?: RwaPerpsBlock;
+  }[];
+  tokenized_market_data?: RwaMarketBlock;
+  perps_market_data?: RwaPerpsBlock;
+  last_updated?: string;
+}
+
+const RWA_ID_RE = /^[a-z0-9][a-z0-9._-]{0,99}$/;
+const asType = (v: string): RwaAssetType => (v === "commodity" || v === "etf" ? v : "stock");
+
+function mapRwa(r: RwaDetailResponse): RwaAsset {
+  const m = r.tokenized_market_data;
+  return {
+    id: r.id,
+    name: r.name,
+    symbol: r.symbol.toUpperCase(),
+    assetType: asType(r.asset_type),
+    logo: image(r.image?.large ?? r.image?.small ?? r.image?.thumb),
+    priceUsd: m?.current_price ?? null,
+    change24h: m?.price_change_percentage_24h_in_currency ?? m?.price_change_percentage_24h ?? null,
+    change7d: m?.price_change_percentage_7d_in_currency ?? null,
+    marketCapUsd: m?.market_cap ?? null,
+    volume24hUsd: m?.total_volume ?? null,
+    perpsVolume24h: r.perps_market_data?.volume_24h ?? null,
+    perpsOpenInterest: r.perps_market_data?.open_interest_24h ?? null,
+    updatedAt: r.last_updated ?? null,
+    tokens: (r.tokens ?? []).map((t) => ({
+      id: t.id,
+      symbol: t.symbol.toUpperCase(),
+      name: t.name,
+      issuer: t.issuer_details?.name ?? null,
+      networks: Object.keys(t.platforms ?? {}),
+      mint: t.platforms?.solana || null,
+      perpsVolume24h: t.perps_market_data?.volume_24h ?? null,
+      perpsOpenInterest: t.perps_market_data?.open_interest_24h ?? null,
+    })),
+  };
+}
+
+/** One tokenized real-world asset with every token that represents it (all issuers, all networks). */
+export async function getRwaAsset(id: string): Promise<RwaAsset> {
+  if (!RWA_ID_RE.test(id)) throw new CoinGeckoError("Invalid asset id", 404);
+  const r = await cg<RwaDetailResponse>(`/rwas/${encodeURIComponent(id)}?tokens=true&tokenized_market_data=true&perps_market_data=true`, 60);
+  return mapRwa(r);
+}
+
+/** Market data for each Solana token of an asset, so issuers can be compared side by side. */
+export async function getRwaTokenRows(asset: RwaAsset): Promise<RwaTokenRow[]> {
+  const sol = asset.tokens.filter((t) => t.mint);
+  if (sol.length === 0) return [];
+  const [coins, onchain] = await Promise.allSettled([getMarketCoins(sol.map((t) => t.id)), getTokensByMints(sol.map((t) => t.mint as string))]);
+  const coinById = new Map(coins.status === "fulfilled" ? coins.value.map((c) => [c.id, c]) : []);
+  const chainByMint = new Map(onchain.status === "fulfilled" ? onchain.value.map((t) => [t.mint, t]) : []);
+  return sol.map((token) => {
+    const c = coinById.get(token.id);
+    const o = chainByMint.get(token.mint as string);
+    return {
+      token,
+      priceUsd: c?.priceUsd ?? o?.priceUsd ?? null,
+      change24h: c?.change24h ?? o?.change24h ?? null,
+      change7d: c?.change7d ?? null,
+      marketCapUsd: c?.marketCapUsd ?? o?.marketCapUsd ?? null,
+      volume24hUsd: c?.volume24hUsd ?? o?.volume24h ?? null,
+      liquidityUsd: o?.liquidityUsd ?? null,
+    };
+  });
+}
+
+/** Pre-IPO companies (OpenAI, SpaceX, Anthropic and more) that have at least one token on Solana. */
+export async function getPreIpoAssets(): Promise<PreIpoAsset[]> {
+  const list = await cg<{ id: string; name: string }[]>("/rwas/list", 3600);
+  const ids = list.filter((x) => /\(pre-ipo\)/i.test(x.name)).map((x) => x.id);
+  const details = await mapLimit(ids, 6, (id) => getRwaAsset(id).catch(() => null));
+  return details
+    .flatMap((a) => {
+      if (!a) return [];
+      const sol = a.tokens.filter((t) => t.mint);
+      if (sol.length === 0) return [];
+      return [
+        {
+          id: a.id,
+          name: a.name.replace(/\s*\(pre-ipo\)\s*/i, "").trim() || a.name,
+          symbol: a.symbol,
+          logo: a.logo,
+          priceUsd: a.priceUsd,
+          change24h: a.change24h,
+          change7d: a.change7d,
+          marketCapUsd: a.marketCapUsd,
+          volume24hUsd: a.volume24hUsd,
+          solanaTokenCount: sol.length,
+          issuers: [...new Set(sol.flatMap((t) => (t.issuer ? [t.issuer] : [])))],
+          mints: sol.map((t) => t.mint as string),
+        } satisfies PreIpoAsset,
+      ];
+    })
+    .sort((a, b) => (b.marketCapUsd ?? 0) - (a.marketCapUsd ?? 0));
 }

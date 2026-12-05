@@ -65,6 +65,7 @@ Many wallet apps only price well-known tokens, so the rest of your wallet shows 
 **Find what is next**
 - **Long Tail Radar**: Trending, New pools and Top volume feeds with filters for market cap, volume, liquidity, age and 24h change, plus a dedicated long-tail mode, and one-tap Quick picks (Deeper liquidity, Fresh with liquidity, Momentum, Big volume). It refreshes every 60 seconds.
 - **Search anywhere**: press Ctrl/Cmd+K (or `/`, or tap the search button) to find any Solana token or tokenized stock by name, ticker or mint address, with recent searches and full keyboard navigation.
+- **Pre-IPO tokens and one-company-many-issuers**: a third Radar option, Crypto | Stocks | Pre-IPO, lists private companies such as OpenAI, SpaceX and Anthropic that are tokenized on Solana. Each company opens an asset page that groups every issuer's token with price, liquidity, volume, a risk check and the price gap between issuers, plus a one-tap comparison chart. Pre-IPO and stock tokens held in a wallet show as "Real-world assets" in the Portfolio.
 - **Compare tokens**: put up to four Solana tokens or tokenized stocks side by side with one normalized price-change chart (24H, 7D, 30D) and a table of price, liquidity, volume, market cap, age and risk check. The link is shareable, and you can start a comparison from any token page or from your watchlist.
 - **Tokenized stocks**: a Crypto | Stocks switch at the top of Radar lists stocks and ETFs that trade on Solana (such as xStocks) with price, 24h and 7d change, market cap and volume. Each opens the full token page.
 - **Watchlist and price alerts**: save tokens with one tap (with Undo), see live prices, and set above or below alerts with in-app and browser notifications.
@@ -93,6 +94,7 @@ CoinGecko data is the core of the product: every price, chart, ranking, pool and
 | `/onchain/networks/solana/pools/{pool}/trades` | Live trades feed |
 | `/coins/{id}`, `/coins/markets`, `/coins/{id}/market_chart` | Token pages by CoinGecko id, market comparisons, history for established coins |
 | `/coins/markets?category=tokenized-stock` (falls back to `xstocks-ecosystem`) and `/coins/{id}` | Tokenized stocks feed: market data plus each token's Solana mint |
+| `/rwas/list`, `/rwas/{id}` (with `tokens`, `tokenized_market_data` and `perps_market_data`) | Pre-IPO companies, their tokens and issuers on Solana, aggregated price and perps data |
 
 ## How Solana is used
 

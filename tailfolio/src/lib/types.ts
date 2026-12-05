@@ -175,3 +175,66 @@ export interface StockToken {
   marketCapUsd: number | null;
   volume24hUsd: number | null;
 }
+
+/** A real-world asset (stock, ETF, commodity or pre-IPO company) as tracked by CoinGecko's RWA endpoints. */
+export type RwaAssetType = "stock" | "commodity" | "etf";
+
+export interface RwaTokenInfo {
+  /** CoinGecko coin id of the token */
+  id: string;
+  symbol: string;
+  name: string;
+  issuer: string | null;
+  /** Networks the token exists on (CoinGecko platform ids) */
+  networks: string[];
+  /** Solana mint, when the token exists on Solana */
+  mint: string | null;
+  perpsVolume24h: number | null;
+  perpsOpenInterest: number | null;
+}
+
+export interface RwaAsset {
+  id: string;
+  name: string;
+  symbol: string;
+  assetType: RwaAssetType;
+  logo: string | null;
+  /** Aggregated across every issuer's token */
+  priceUsd: number | null;
+  change24h: number | null;
+  change7d: number | null;
+  marketCapUsd: number | null;
+  volume24hUsd: number | null;
+  perpsVolume24h: number | null;
+  perpsOpenInterest: number | null;
+  updatedAt: string | null;
+  tokens: RwaTokenInfo[];
+}
+
+/** One Solana token of an asset with its own market data, for the issuer comparison. */
+export interface RwaTokenRow {
+  token: RwaTokenInfo;
+  priceUsd: number | null;
+  change24h: number | null;
+  change7d: number | null;
+  marketCapUsd: number | null;
+  volume24hUsd: number | null;
+  liquidityUsd: number | null;
+}
+
+/** A pre-IPO company with at least one token on Solana. */
+export interface PreIpoAsset {
+  id: string;
+  /** Company name without the "(Pre-IPO)" suffix */
+  name: string;
+  symbol: string;
+  logo: string | null;
+  priceUsd: number | null;
+  change24h: number | null;
+  change7d: number | null;
+  marketCapUsd: number | null;
+  volume24hUsd: number | null;
+  solanaTokenCount: number;
+  issuers: string[];
+  mints: string[];
+}

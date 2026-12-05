@@ -1,6 +1,6 @@
 import "server-only";
 import { ageInHours } from "@/lib/format";
-import { getMarketCoins, getRadarTokens, getTokenizedStocks, getTokenRiskInput, searchTokens } from "@/lib/coingecko";
+import { getMarketCoins, getPreIpoAssets, getRadarTokens, getTokenizedStocks, getTokenRiskInput, searchTokens } from "@/lib/coingecko";
 import { computeRisk } from "@/lib/risk";
 import { getPortfolio } from "@/lib/portfolio";
 import { FEEDS, type RadarToken } from "@/lib/types";
@@ -68,6 +68,19 @@ export const TOOLS = [
       properties: {
         sort_by: { type: "string", enum: ["market_cap", "change_24h", "volume"] },
         limit: { type: "number", description: "Max results, default 10, max 20" },
+      },
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "get_pre_ipo_assets",
+    description:
+      "Pre-IPO companies (such as OpenAI, SpaceX, Anthropic) that are tokenized on Solana. Each company aggregates tokens from several issuers: returns the combined price, 24h and 7d change, market cap, volume, the issuers and the Solana mints. Use for questions about pre-IPO or private-company tokens, or which issuer's token to look at.",
+    input_schema: {
+      type: "object",
+      properties: {
+        query: { type: "string", description: "Optional company name filter, for example openai" },
+        limit: { type: "number", description: "Max results, default 10, max 15" },
       },
       additionalProperties: false,
     },
@@ -179,6 +192,28 @@ export async function runTool(name: string, input: Record<string, unknown>, ctx:
           change_7d_pct: r(x.change7d),
           market_cap_usd: x.marketCapUsd == null ? null : Math.round(x.marketCapUsd),
           volume_24h_usd: x.volume24hUsd == null ? null : Math.round(x.volume24hUsd),
+        })),
+      };
+    }
+
+    case "get_pre_ipo_assets": {
+      const limit = Math.min(Math.max(optNum(input.limit) ?? 10, 1), 15);
+      const q = typeof input.query === "string" ? input.query.trim().toLowerCase() : "";
+      const all = await getPreIpoAssets();
+      const list = (q ? all.filter((a) => a.name.toLowerCase().includes(q) || a.symbol.toLowerCase().includes(q)) : all).slice(0, limit);
+      return {
+        count: all.length,
+        assets: list.map((a) => ({
+          company: a.name,
+          price_usd: a.priceUsd,
+          change_24h_pct: r(a.change24h),
+          change_7d_pct: r(a.change7d),
+          market_cap_usd: a.marketCapUsd == null ? null : Math.round(a.marketCapUsd),
+          volume_24h_usd: a.volume24hUsd == null ? null : Math.round(a.volume24hUsd),
+          solana_tokens: a.solanaTokenCount,
+          issuers: a.issuers,
+          mints: a.mints,
+          page: `/asset/${a.id}`,
         })),
       };
     }
