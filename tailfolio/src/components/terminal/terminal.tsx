@@ -219,7 +219,7 @@ export function TokenTerminal({ mint, initialPool, fallback, onPrice }: Props) {
         {switching && <div className="absolute right-3 top-2 size-2 animate-ping rounded-full bg-emerald-400" aria-hidden />}
       </div>
 
-      <DataCredit className="-mt-1 px-1" />
+      <DataCredit size="compact" className="-mt-1 px-1" />
 
       {/* Live controls */}
       <div className="flex items-center justify-between gap-3">
